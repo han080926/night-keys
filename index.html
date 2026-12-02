@@ -109,7 +109,7 @@ h2{font:italic 500 36px/1.05 "Bodoni Moda",serif;margin:0 0 6px}
     <p class="lead">음악이 흘러나오면 박자에 맞춰, 건반이 빨간 선에 닿는 순간 탭하세요. 한 바퀴 돌 때마다 더 빨라집니다.</p>
     <div class="nick" id="nickRow" hidden><input id="nick" maxlength="12" placeholder="닉네임 (순위표에 표시)" aria-label="닉네임"><button class="btn" id="lbBtn">순위표</button></div>
     <div class="songs" id="songs"></div>
-    <div class="legend"><span><i></i>일반</span><span><i class="ld"></i>더블: 두 번 탭</span><span><i class="lb2"></i>홀드: 꾹</span><span><i class="ls"></i>스와이프: 따라 밀기</span><span><i class="lf"></i>플릭: 탭하고 위로 튕기기</span></div>
+    <div class="legend"><span><i></i>일반</span><span><i class="lb2"></i>홀드: 꾹</span><span><i class="ls"></i>스와이프: 따라 밀기</span><span><i class="lf"></i>플릭: 탭하고 위로 튕기기</span></div>
     <p class="hint">C에서 시작해 절반 B, 한 바퀴 A, 두 바퀴 S, 그 뒤로 S 추가 · 빈 칸을 치거나 건반이 화면 밖으로 사라지면 끝 · 키보드는 D F J K</p>
   </div>
 
@@ -186,7 +186,8 @@ const SONGS=[
   seq:'A3+A4 C5 E5 A5 G5 E5 C5 D5 E5 D5 C5 B4 A4:2 A3+C4+E4+A4+C5+E5:4s F3+F4 A4 C5 F5 E5 C5 A4 B4 C5 B4 A4 G#4 A4:2 E5+C5+A4+E4+C4+A3:4s A3+A4 B4 C5 A4 F3+D5 C5 B4 D5 G3+C5 B4 A4 G4 E3+G#4 A4 B4 E4 E4+G#4+B4+E5:3s A4 C5 E5 A5 G5 E5 C5 E5 F5 E5 D5 B4 A4:2 A5+E5+C5+A4+E4:4s D4 F4 A4 D5 C5 A4 F4 A4 E4+G#4+B4+D5+E5:3s D5 C5 B4 G#4 A3+A4:3'},
  {id:'campanella',name:'라 캄파넬라',by:'리스트',rps:7.0,
   seq:'D#6:2 D#6 D#5 D#6 D#5:2 G#3+G#5 D#6 G#5 D#6 A#5 D#6 B5 D#6 A#5 D#6 G#5 D#6 G5 D#6 G#5 D#6 D#3+A#5 D#6 B5 D#6 C#6 D#6 B5 D#6 A#5 D#6 G#5 D#6 D#3+A#5:2 G#3+G#5 D#6 G#5 D#6 A#5 D#6 B5 D#6 A#5 D#6 G#5 D#6 G5 D#6 G#5 D#6 C#4+B5 D#6 A#5 D#6 G#5 D#6 G5 D#6 D#3+G#5:2 G#4+B4+D#5+G#5+B5+D#6:4s D#5 D#6 D#5 D#6 E5 E6 D#5 D#6 C#5 C#6 B4 B5 A#4 A#5 G#4 G#5 D#6+B5+G#5+D#5+B4+G#4:4s D#6 E6 D#6 E6 D#6 E6 D#6 C#6 B5 A#5 G#5 G5 G#5 A#5 B5 C#6 G#3+D#6 D#6 D#6 D#6 G#2+G#5:3'},
- {id:'mine',name:'Offbeat',by:'han080926 자작곡',rps:7.5,
+ {id:'mine',name:'Offbeat',by:'',rps:7.5,
+  acc:'F#2+F#3 - F#2+F#3 - F#3+A3 F#2+F#3 - - E2+E3 - E2+E3 - E2+E3 E3+G3 E2 E2 D2+D3 - D2+D3 - D3+F#3 D2+D3 - - A1+A2 - A1+A2 - A1+A2 C#3+E3 A1 A1 B1+B2 - B1+B2 - B2+D3 B1+B2 - - A1+A2 - A1+A2 - A1+A2 A2+C#3 A1 A1 D2+D3 - D2+D3 - D3+F#3 D2+D3 - - C#2+C#3 - A2 C#3 C#2+F3 - A2 C#3 F#2+F#3 - F#2+F#3 - F#3+A3 F#2+F#3 - - E2+E3 - E2+E3 - E2+E3 E3+G3 E2 E2 D2+D3 - D2+D3 - D3+F#3 D2+D3 - - A1+A2 - A1+A2 - A1+A2 C#3+E3 A1 A1 B1+B2 - B1+B2 - B2+D3 B1+B2 - - A1+A2 - A1+A2 - A1+A2 A2+C#3 A1 A1 D2+D3 - D2+D3 - D3+F#3 D2+D3 - - C#2+C#3 - A2 C#3 C#2+C#3 - A2 C#3 F#2+F#3 C#3 F#3+C#4+F#4+A4 - F#2 F#3+C#4+F#4+A4 - C#4+F4+G#4+B4 F#2+F#3 C#3 F#3+C#4+F#4+A4 - F#2 F#3+C#4+F#4+A4 - C#4+F#4+A4 F#2+F#3 C#3 F#3+C#4+F#4+A4 - F#2 F#3+C#4+F#4+A4 - D4+F#4+A4 F#2+F#3 C#3 F#3+D4+F#4+A4 - F#2 F#3+D4+F#4+A4 - D4+F#4+A4 F#2+F#3 C#3 F#3+C#4+F#4+A4 - F#2 F#3+C#4+F#4+A4 - C#4+F4+G#4+B4 F#2+F#3 C#3 F#3+C#4+F#4+A4 - F#2 F#3+C#4+F#4+A4 - C#4+F#4+A4 F#2+F#3 C#3 F#3+C#4+F#4+A4 - F#2 F#3+C#4+F#4+A4 - D4+F#4+A4 F#2+F#3 C#3 F#3+D4+F#4+A4 - F#2 F#3+D4+F#4+A4 - D4+F#4+A4 F#1+F#2+F#3 C#3 F#3+C#4+F#4+A4 - F#2 F#3+C#4+F#4+A4 - C#4+F4+G#4+B4 F#1+F#2+F#3 C#3 F#3+C#4+F#4+A4 - F#2 F#3+C#4+F#4+A4 - C#4+F#4+A4 F#1+F#2+F#3 C#3 F#3+C#4+F#4+A4 - F#2 F#3+C#4+F#4+A4 - D4+F#4+A4 F#1+F#2+F#3 C#3 F#3+D4+F#4+A4 - F#2 F#3+D4+F#4+A4 - D4+F#4+A4 F#1+F#2+F#3 C#3 F#3+C#4+F#4+A4 - F#2 F#3+C#4+F#4+A4 - C#4+F4+G#4+B4 F#1+F#2+F#3 C#3 F#3+C#4+F#4+A4 - F#2 F#3+C#4+F#4+A4 - C#4+F#4+A4 D2+D3:6 - - - - - - C#3+F3+G#3+B3 - - - - C#3+F3+A3+C#4:4 - - - F#2+F#3 - F#2+F#3 - F#3+A3+A4+C#5+E5 - - F#2+F#3 F#4+A4+B4+D#5 F#2+F#3 - F#2+F#3 F#3+A3 - F#2+F#3+F#4+G#4+A4+C#5 - F#2+F#3 - F#2+F#3 - F#3+A3 - - F#2+F#3 - F#2+F#3 - F#2+F#3 F#3+A3 - F#2+F#3 - D2+D3 - D2+D3 - D3+F#3 - - D2+D3 - D2+D3 - D2+D3 D3+F#3 - D2+D3 - D2+D3 - D2+D3 - D3+F#3 - - D2+D3 - D2+D3 - D2+D3 D3+F#3 - D2+D3 - F#2+F#3 - F#2+F#3 - F#3+A3+A4+C#5+E5 - - F#2+F#3 F#4+A4+B4+D#5 F#2+F#3 - F#2+F#3 F#3+A3 - F#2+F#3+F#4+G#4+A4+C#5 - F#2+F#3 - F#2+F#3 - F#3+A3 - - F#2+F#3 - F#2+F#3 - F#2+F#3 F#3+A3 - F#2+F#3 - D2+D3 - D2+D3 - D3+F#3 - - D2+D3 - D2+D3 - D2+D3 D3+F#3 - D2+D3 - D2+D3+E4+F#4+B4 - A2 D3+F#3+E4+F#4+E5 - - D2+D3+B4+C#5+A5 - D2+D3 B4+C#5+G#5 A2 D3+F#3 A2 D3 F#3 - D2+D3+F#4+A4+D5 - A2 F#4+A4+D5 C#2+E3 - B2+F#4+A4+C#5 - F#2+F#3+F#4+A4+C#5+F#5:4:4 - - - - - - -',
   seq:'- F#4 B4 C#5 E5 C#5 C#4 - G#4+B4 - G#4+C#5 - E4+F#4 - E4 F#4 B4 E4+C#5 - F#4 - E4+F#4 B4 A4 C#4+A4:3 C#4+G#4 - - C#4 - F#4 - C#5 - C#5:d B4 A4 B3+G#4 - A4 A4 G#4 - E4 - - - F#4 C#5 - - C#5 B4 C#5 C#5+G#5 - E5 E5 F4+C#5:3 - - F#4 B4 C#5 E5 C#5 C#4 - G#4+B4 - G#4+C#5 - E4+F#4 - E4 F#4 B4 E4+C#5 - F#4 - E4+F#4 B4 A4 C#4+A4:3 C#4+G#4 - - C#4:f - F#4 - C#5 - C#5 B4 A4 B3+G#4 - A4 A4 G#4 - E4 E5 B4 - C#5 B4 A4 F#4 C#4 C#4 E4 - C#4 C#4 E4 - F#4 F#4 F#4 - - F#4+C#5:f - - F#4+C#5 - G#4+C5 - - F#4+C#5 - - F#4+C#5 - F#4+C#5 - - F#4+C#5 - - F#4+C#5 - A4+D5 - - A4+D5 - - A4+D5 - A4+D5 - - F#4+C#5 - - F#4+C#5 - G#4+C5 - - F#4+C#5 - - F#4+C#5 - F#4+C#5 - - F#4+C#5 - - F#4+C#5 - A4+D5 - - A4+D5 - - A4+D5 - A4+D5 - - F#4+C#5:f - - F#4+C#5 - G#4+C5 - - F#4+C#5 - - F#4+C#5 - F#4+C#5 - - F#4+C#5 - - F#4+C#5 - A4+D5 - - A4+D5 - - A4+D5 - A4+D5 - - F#4+C#5 - - F#4+C#5 - G#4+C5 - - F#4+C#5 - - F#4+C#5 - F#4+C#5 - C#6 C6 B5 A5 F#5 E5 C#5 - F#5 B5 C#6 F#6+C#6+B5+F#5+C#5+B4:4s - - - - A4+E5 - - - B4+D#5:3 B4 - - A4+C#5:2 - - C#4+F#4 - - - - - E4 F#4 - A4 - C#4 F#4 A4 D4+B4 - D4 C#5 - C#4+F#4 - - - - - - - D4 F#4 A4 F#4+B4 - A4 G#4 - D4+A4 - G#4 - A4 - G#4 A4 G#4 F#4 - - - - - A4+E5 - - - B4+D#5:3 B4 - - A4+C#5:2 - - A4+F#5 - - - - - C#4+F#4+B4+C#5+F#5+G#5:4s - C#5 F#5 G#5 E5+A5 - G#5 E5 C#5+F#5:d - F#4+A4:2 - - - - G#3+A3+C#4+E4+G#4+A4:4s E4+B4 - - E4+E5 - - B4+A5 - - B4+G#5 - - - - - - F#4+D5 - - F#4+D5 - - F#4+C#5 - F#3+F#4:4 - - - -'},
  {id:'elise',name:'엘리제를 위하여',by:'베토벤',rps:4.4,
   seq:'E5 D#5 E5 D#5 E5 B4 D5 C5 A3+A4 C4 E4 A4 E3+B4 E4 G#4 B4 A3+C5 E4 E5 D#5 E5 D#5 E5 B4 D5 C5 A3+A4 C4 E4 A4 E3+B4 E4 C5 B4 A3+A4:2 B4 C5 D5 C4+E5 G4 F5 E5 G3+D5 F4 E5 D5 A3+C5 E4 D5 C5 E3+B4 E4 E5 E4 E5 E6 D#5 E5 D#5 E5 D#5 E5 B4 D5 C5 A3+A4:3'},
@@ -201,6 +202,7 @@ const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
 const store={get(k){try{return +localStorage.getItem(k)||0}catch(e){return 0}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 const freq=n=>{const m=/^([A-G])(#?)(\d)$/.exec(n);const midi=12*(+m[3]+1)+NOTE[m[1]]+(m[2]?1:0);return 440*Math.pow(2,(midi-69)/12)};
+const parseAcc=s=>s.trim().split(/\s+/).map(t=>{if(t==='-')return null;const p=t.split(':');return {n:p[0].split('+').map(freq),len:+p[1]||1}});
 const parse=s=>s.trim().split(/\s+/).map(t=>{if(t==='-')return {n:[],len:1,rest:1};if(/^x+$/.test(t))return {n:[],len:1,rest:1};const p=t.split(':');const m=/^(\d*)([sdfg]?)$/.exec(p[1]||'');return {n:p[0].split('+').map(freq),len:+m[1]||1,sw:m[2]==='s',f:m[2]}});
 
 /* ---------- audio ---------- */
@@ -276,23 +278,24 @@ const ro=new ResizeObserver(layout);
 ro.observe(stage);
 
 /* ---------- game state ---------- */
-let lvl=0,loopRows=1,ptrY={},done=0,loopEnds=[],ptr={},rewind=null,rowNotes=[],sched=0,lastA=0,parts=[],rings=[],press=[0,0,0,0],flash=[0,0,0,0],judge=null,banner=null;
+let lvl=0,loopRows=1,accArr=null,accAt=[],lrow=0,ptrY={},done=0,loopEnds=[],ptr={},rewind=null,rowNotes=[],sched=0,lastA=0,parts=[],rings=[],press=[0,0,0,0],flash=[0,0,0,0],judge=null,banner=null;
 let state='menu',song,seq,tiles,pos,nextRow,seqIdx,loop,rps,score,combo,maxC,lives,cnt,prevLanes,shake=0,deathT;
 function start(s){
-  audio();song=s;seq=parse(s.seq);tiles=[];parts=[];rings=[];pos=-3.2;nextRow=0;seqIdx=0;loop=0;rps=s.rps;
+  audio();song=s;seq=parse(s.seq);accArr=s.acc?parseAcc(s.acc):null;accAt=[];lrow=0;tiles=[];parts=[];rings=[];pos=-3.2;nextRow=0;seqIdx=0;loop=0;rps=s.rps;
   score=0;combo=0;maxC=0;lives=1;rowNotes=[];sched=0;lastA=ac?ac.currentTime:0;rewind=null;done=0;lvl=0;loopEnds=[];loopRows=seq.reduce((a,x)=>a+x.len,0);$('grade').textContent='C';cnt={p:0,g:0,o:0};prevLanes=[];press=[0,0,0,0];judge=null;shake=0;flash=[0,0,0,0];banner={t:0,txt:''};
   $('songname').textContent=s.name;$('menu').hidden=$('over').hidden=$('paused').hidden=true;$('hud').hidden=false;
   renderLives();state='play';last=performance.now();
 }
 function gen(){
-  if(seqIdx>=seq.length){seqIdx=0;loop++;rps=song.rps*(1+loop*.12);loopEnds.push(nextRow);banner={t:1.6,txt:(loop+1)+'번째 바퀴 · 속도 업'}}
+  if(seqIdx>=seq.length){seqIdx=0;loop++;rps=song.rps*(1+loop*.12);loopEnds.push(nextRow);lrow=0;banner={t:1.6,txt:(loop+1)+'번째 바퀴 · 속도 업'}}
   const it=seq[seqIdx++];rowNotes[nextRow]=it;
+  if(accArr)for(let k=0;k<it.len;k++)accAt[nextRow+k]=accArr[(lrow+k)%accArr.length];lrow+=it.len;
   const pick=a=>{const f=a.filter(l=>!prevLanes.includes(l)),o=f.length?f:a;return o[Math.floor(Math.random()*o.length)]};
   if(it.rest){nextRow+=1;return}
   if(it.bomb){const a=pick([0,1,2,3]),lanes=[a];if(it.bomb>1){const o=[0,1,2,3].filter(l=>l!==a&&!prevLanes.includes(l));if(o.length)lanes.push(o[Math.floor(Math.random()*o.length)])}lanes.forEach(l=>tiles.push({lane:l,row:nextRow,len:1,bomb:1,hit:0,miss:0}));prevLanes=lanes}
   else if(it.sw){const up=it.n[it.n.length-1]>=it.n[0],a=up?0:3,b=up?3:0;tiles.push({lane:a,lane2:b,row:nextRow,len:it.len,long:1,sw:1,hit:0,miss:0,hold:0});prevLanes=[b]}
   else if(it.len>1){const l=pick([0,1,2,3]);tiles.push({lane:l,row:nextRow,len:it.len,long:1,hit:0,miss:0,hold:0});prevLanes=[l]}
-  else{const lanes=it.n.length>1?[pick([0,1]),pick([2,3])]:[pick([0,1,2,3])];lanes.forEach(l=>tiles.push({lane:l,row:nextRow,len:1,chord:lanes.length>1,hit:0,miss:0,dbl:it.f==='d',flick:it.f==='f',ghost:false,taps:0}));prevLanes=lanes}
+  else{const lanes=it.n.length>1?[pick([0,1]),pick([2,3])]:[pick([0,1,2,3])];lanes.forEach(l=>tiles.push({lane:l,row:nextRow,len:1,chord:lanes.length>1,hit:0,miss:0,dbl:false,flick:it.f==='f',ghost:false,taps:0}));prevLanes=lanes}
   nextRow+=it.len;
 }
 const yOf=t=>hitY-(t.row-pos)*rowH;
@@ -445,7 +448,7 @@ function frame(now){
     let adt=dt;if(ac){const n=ac.currentTime;adt=Math.min(.05,Math.max(0,n-lastA));lastA=n}
     if(state==='dying'&&rewind){const k=Math.min(1,deathT/.35);pos=rewind.from+(rewind.to-rewind.from)*(1-Math.pow(1-k,3))}else pos+=rps*adt*sp;
     while(nextRow<pos+Math.ceil(H/rowH)+3)gen();
-    if(state==='play'&&ac){const off=S.off/1000;while(sched<nextRow&&sched<=pos+rps*(.12+Math.max(0,off))){const at=ac.currentTime+(sched-pos)/rps-off;const it=rowNotes[sched];if(it){if(it.sw){const d=(it.len-.5)/rps/it.n.length;it.n.forEach((f,i)=>pluck(f,.85,at+i*d,.4))}else it.n.forEach(f=>pluck(f,.9,at,(it.len-1)/rps))}sched++}}
+    if(state==='play'&&ac){const off=S.off/1000;while(sched<nextRow&&sched<=pos+rps*(.12+Math.max(0,off))){const at=ac.currentTime+(sched-pos)/rps-off;const ac2=accAt[sched];if(ac2)ac2.n.forEach(f=>pluck(f,.5,at,(ac2.len-1)/rps));const it=rowNotes[sched];if(it){if(it.sw){const d=(it.len-.5)/rps/it.n.length;it.n.forEach((f,i)=>pluck(f,.85,at+i*d,.4))}else it.n.forEach(f=>pluck(f,.9,at,(it.len-1)/rps))}sched++}}
     for(const t of tiles){
       if(t.hit)t.ht+=dt;
       if(t.miss)t.mt+=dt;
@@ -577,7 +580,7 @@ $('lbBtn').onclick=openBoard;$('bClose').onclick=()=>{$('board').hidden=true};
 if(fdb)$('nickRow').hidden=false;
 
 function renderMenu(){
-  $('songs').innerHTML=SONGS.map((s,i)=>{const b=store.get('nk_'+s.id);return '<button class="song" data-i="'+i+'"><span class="k"></span><span class="t"><span class="n">'+s.name+'</span><br><span class="m">'+s.by+' · 초당 '+s.rps+'타</span></span><span class="best">'+(store.get('nkl_'+s.id)?'<span class="mg">'+gradeOf(store.get('nkl_'+s.id)-1)+'</span>':'')+(b?b.toLocaleString():'—')+'</span></button>'}).join('');
+  $('songs').innerHTML=SONGS.map((s,i)=>{const b=store.get('nk_'+s.id);return '<button class="song" data-i="'+i+'"><span class="k"></span><span class="t"><span class="n">'+s.name+'</span><br><span class="m">'+(s.by?s.by+' · ':'')+'초당 '+s.rps+'타</span></span><span class="best">'+(store.get('nkl_'+s.id)?'<span class="mg">'+gradeOf(store.get('nkl_'+s.id)-1)+'</span>':'')+(b?b.toLocaleString():'—')+'</span></button>'}).join('');
 }
 $('songs').addEventListener('click',e=>{const b=e.target.closest('.song');if(b)start(SONGS[+b.dataset.i])});
 renderMenu();
