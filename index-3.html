@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Night Keys</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500;1,6..96,700&family=Inter+Tight:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a grand piano on a concert night — lacquer, ivory, one red felt accent
+   IDEA: the keyboard of a concert grand, seen from the player's bench
+   PICTURE: the playfield itself — falling lacquer keys onto a red felt line
+   COLOUR and TYPE: ivory + lacquer black, felt red accent; Bodoni Moda italic for numbers, Inter Tight UI
+   LAYOUT: one tall field centred, HUD on top, overlays for menu and results */
+:root{color-scheme:light dark;--bg:light-dark(#efe9de,#0d0c10);--field:light-dark(#f6f1e8,#141218);--ink:light-dark(#141217,#f3eee4);--mut:light-dark(#6f6a63,#9a948a);--acc:#ff4458;--card:light-dark(#fffdf8,#1b1820);--line:light-dark(#e2dbcf,#25212b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.wrap{height:100dvh;display:flex;justify-content:center}
+.stage{position:relative;width:100%;max-width:480px;height:100%;background:var(--field);box-shadow:0 0 0 1px var(--line),0 30px 80px rgba(0,0,0,.18);overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hud{position:absolute;left:0;right:0;top:0;padding:max(14px,env(safe-area-inset-top)) 16px 0;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none;z-index:2}
+.score{font:italic 700 34px/1 "Bodoni Moda",serif;font-variant-numeric:tabular-nums}
+.grade{display:inline-block;vertical-align:7px;margin-left:10px;padding:3px 10px;border-radius:8px;background:var(--acc);color:#fff;font:800 18px/1.2 "Inter Tight",sans-serif;letter-spacing:.03em}.grade:empty{display:none}
+.mg{display:inline-block;font:800 13px/1.3 "Inter Tight",sans-serif;color:#fff;background:var(--acc);padding:2px 7px;border-radius:6px;margin-right:8px;vertical-align:3px;letter-spacing:.03em}.grade.pop{animation:pop .55s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{0%{transform:scale(2.2);opacity:0}100%{transform:scale(1);opacity:1}}
+.r2{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}.gb{font:800 clamp(30px,9vw,40px)/1 "Inter Tight",sans-serif;color:#fff;background:var(--acc);padding:6px 14px;border-radius:12px;letter-spacing:.03em;align-self:center}.gb:empty{display:none}
+@media (prefers-reduced-motion:reduce){.grade.pop{animation:none}}
+.sub{font-size:13px;color:var(--mut);margin-top:4px}
+.right{display:flex;gap:10px;align-items:center;pointer-events:auto}
+.lives{display:flex;gap:4px}
+.lives i{width:10px;height:22px;border-radius:2px 2px 4px 4px;background:var(--ink);opacity:.9}
+.lives i.off{background:transparent;box-shadow:inset 0 0 0 1.5px var(--mut);opacity:.5}
+.pbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line);font:600 14px "Inter Tight";cursor:pointer}
+.prog{position:absolute;left:0;right:0;top:0;height:3px;background:transparent;z-index:3}
+.prog b{display:block;height:100%;width:0;background:var(--acc)}
+.ov{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:max(28px,env(safe-area-inset-top)) 24px max(28px,env(safe-area-inset-bottom));background:color-mix(in srgb,var(--field) 88%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+[hidden]{display:none!important}
+.ov>:first-child{margin-top:auto}.ov>:last-child{margin-bottom:auto}
+h1{font:italic 500 clamp(40px,12vw,52px)/1.02 "Bodoni Moda",serif;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1 em{color:var(--acc);font-style:italic}
+h2{font:italic 500 36px/1.05 "Bodoni Moda",serif;margin:0 0 6px}
+.lead{color:var(--mut);margin:10px 0 26px;font-size:16px}
+.songs{display:grid;gap:10px}
+.song{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:12px 16px;border:0;border-radius:14px;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 6px 18px rgba(0,0,0,.06);text-align:left;cursor:pointer;font:inherit;transition:transform .12s}
+.song:active{transform:scale(.98)}
+.song:focus-visible,.btn:focus-visible,.pbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.song .k{width:12px;height:40px;border-radius:2px 2px 5px 5px;background:var(--ink);flex:none}
+.song .t{flex:1}
+.song .n{font-weight:700;font-size:17px}
+.song .m{font-size:13px;color:var(--mut)}
+.song .best{font:italic 700 20px "Bodoni Moda",serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hint{margin-top:22px;font-size:13px;color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:20px 0 26px}
+.stats div{background:var(--card);border-radius:12px;padding:10px 6px;text-align:center;box-shadow:0 0 0 1px var(--line)}
+.stats b{display:block;font:italic 700 22px "Bodoni Moda",serif}
+.stats span{font-size:13px;color:var(--mut)}
+.big{font:italic 700 clamp(56px,18vw,84px)/1 "Bodoni Moda",serif;font-variant-numeric:tabular-nums}
+.nb{color:var(--acc);font-weight:700;font-size:14px;min-height:21px}
+.row{display:flex;gap:10px}
+.btn{flex:1;min-height:52px;border-radius:14px;border:0;font:700 16px "Inter Tight";cursor:pointer;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.btn.pri{background:var(--acc);color:#fff;box-shadow:none}
+@media (prefers-reduced-motion:reduce){.song{transition:none}}
+.nick{display:flex;gap:8px;margin:0 0 14px}
+.nick input{flex:1;min-height:48px;border-radius:12px;border:0;padding:0 14px;font:16px "Inter Tight",sans-serif;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.nick input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.nick .btn{flex:none;padding:0 16px}
+.lb{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:6px}
+.lb li{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px;border-radius:12px;background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.lb li.me{box-shadow:0 0 0 2px var(--acc)}
+.lb .rk{width:24px;font:italic 700 18px "Bodoni Moda",serif;text-align:right;flex:none}
+.lb .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .sc{font:italic 700 17px "Bodoni Moda",serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lb .empty{justify-content:center;color:var(--mut);font-size:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:6px 0 14px;padding-bottom:4px}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:0;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line);font:600 14px "Inter Tight";cursor:pointer}
+.chip.on{background:var(--ink);color:var(--field)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:16px;font-size:13px;color:var(--mut)}
+.legend span{white-space:nowrap}.legend i{display:inline-block;width:11px;height:20px;border-radius:2px 2px 4px 4px;margin-right:6px;vertical-align:-5px;background:var(--ink)}
+.legend .lb2{background:#3563ff}.legend .ls{background:#ff7a12}.legend .lf{background:#14b8a6}.legend .lx{background:repeating-linear-gradient(135deg,#ff4458 0 3px,#2a0a10 3px 6px)}.legend .lg{opacity:.3}.legend .ld{box-shadow:inset 0 -8px 0 var(--acc)}
+.lb.scr{max-height:258px;overflow-y:auto;overscroll-behavior:contain;padding:2px;margin-left:-2px;margin-right:-2px;-webkit-overflow-scrolling:touch}
+.lbmore{font-size:13px;color:var(--mut);margin:-14px 0 18px}
+.gear{position:absolute;top:max(18px,env(safe-area-inset-top));right:18px;width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line);cursor:pointer;display:grid;place-items:center}
+.gear svg{width:22px;height:22px}
+.set{display:grid;gap:18px;margin:8px 0 22px}
+.set label,.set .lab{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:15px;margin-bottom:6px}
+.set label b,.set .lab b{font-weight:600;color:var(--acc);font-variant-numeric:tabular-nums}
+.set input[type=range]{width:100%;height:32px;accent-color:#ff4458}
+.set .note{font-size:13px;color:var(--mut);margin-top:4px}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border-radius:12px;border:0;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line);font:600 15px "Inter Tight";cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--field)}
+.mtr{display:flex;align-items:center;gap:12px;margin-top:8px}.mtr .btn{flex:none;padding:0 16px;min-height:44px}
+.dot{width:26px;height:26px;border-radius:50%;background:var(--line);transition:background .05s}.dot.on{background:#ff4458}
+.grade.lg,.gb.lg,.mg.lg{background:linear-gradient(135deg,#f4f6f9,#aab3bf 50%,#e9edf2);color:#1e232b;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.grade.wc,.gb.wc,.mg.wc{background:linear-gradient(135deg,#fff4c2,#e3a51a 50%,#ffe78a);color:#3d2800;box-shadow:0 0 0 1px rgba(120,80,0,.25)}
+.lbh{font-weight:700;margin:0 0 8px;font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="prog"><b id="prog"></b></div>
+  <div class="hud" id="hud" hidden>
+    <div><div class="score"><span id="score">0</span><span class="grade" id="grade"></span></div><div class="sub" id="songname"></div></div>
+    <div class="right"><button class="pbtn" id="pause" aria-label="일시정지">II</button></div>
+  </div>
+
+  <div class="ov" id="menu">
+    <button class="gear" id="gearBtn" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <h1>Night<br><em>Keys</em></h1>
+    <p class="lead">음악이 흘러나오면 박자에 맞춰, 건반이 빨간 선에 닿는 순간 탭하세요. 한 바퀴 돌 때마다 더 빨라집니다.</p>
+    <div class="nick" id="nickRow" hidden><input id="nick" maxlength="12" placeholder="닉네임 (순위표에 표시)" aria-label="닉네임"><button class="btn" id="lbBtn">순위표</button></div>
+    <div class="songs" id="songs"></div>
+    <div class="legend"><span><i></i>일반</span><span><i class="lb2"></i>홀드: 꾹</span><span><i class="ls"></i>스와이프: 따라 밀기</span><span><i class="lf"></i>플릭: 탭하고 위로 튕기기</span><span><i class="lg"></i>고스트: 선 앞에서 사라짐 (Phantom)</span></div>
+    <p class="hint">C에서 시작해 절반 B, 한 바퀴 A, 두 바퀴 S, 그 뒤로 S 추가 · S 3개는 L(은색), L 3개는 WC(금색) · 빈 칸을 치거나 건반이 화면 밖으로 사라지면 끝 · 키보드는 D F J K</p>
+  </div>
+
+  <div class="ov" id="paused" hidden>
+    <h2>일시정지</h2><p class="lead">숨 한번 고르고 가요.</p>
+    <div class="row" style="margin-bottom:10px"><button class="btn" id="pSet">설정</button></div>
+    <div class="row"><button class="btn" id="quit">곡 선택</button><button class="btn pri" id="resume">계속하기</button></div>
+  </div>
+
+  <div class="ov" id="settings" hidden>
+    <h2>설정</h2>
+    <div class="set">
+      <div><div class="lab">음색</div><div class="seg" id="toneSeg"><button data-v="piano">피아노</button><button data-v="synth">전자음</button></div><p class="note" id="toneNote"></p></div>
+      <div><label for="sVol">음악 볼륨 <b id="sVolV"></b></label><input type="range" id="sVol" min="0" max="100" step="1"></div>
+      <div><label for="sFx">효과음 볼륨 <b id="sFxV"></b></label><input type="range" id="sFx" min="0" max="100" step="1"><p class="note">틀렸을 때 나는 소리예요.</p></div>
+      <div><label for="sOff">싱크 조절 <b id="sOffV"></b></label><input type="range" id="sOff" min="-100" max="400" step="10">
+        <p class="note">소리가 늦게 들리면 +로 올리세요. 블루투스 이어폰(버즈 등)은 보통 +150~250ms가 맞아요.</p>
+        <div class="mtr"><button class="btn" id="mtrBtn">박자 테스트</button><div class="dot" id="mtrDot"></div><span class="note" id="mtrNote">빨간 점과 소리가 동시에 나오게 맞추세요</span></div></div>
+      <div><label for="sSpd">노트 속도 <b id="sSpdV"></b></label><input type="range" id="sSpd" min="0.8" max="1.5" step="0.05"><p class="note">높일수록 건반 간격이 넓어져서 빠르게 내려와요. 곡 박자는 그대로예요.</p></div>
+      <div><div class="lab">진동</div><div class="seg" id="vibSeg"><button data-v="1">켜기</button><button data-v="0">끄기</button></div><p class="note">칠 때 짧게 진동해요. 안드로이드에서만 돼요.</p></div>
+    </div>
+    <div class="row"><button class="btn pri" id="sClose">닫기</button></div>
+    <p class="note" style="margin-top:14px;font-size:12px;color:var(--mut)">피아노 소리: Salamander Grand Piano (Alexander Holm, CC-BY 3.0)</p>
+  </div>
+
+  <div class="ov" id="board" hidden>
+    <h2>순위표</h2>
+    <div class="chips" id="chips"></div>
+    <ol class="lb scr" id="bLb"></ol><p class="lbmore" id="bMore"></p>
+    <div class="row"><button class="btn pri" id="bClose">닫기</button></div>
+  </div>
+
+  <div class="ov" id="over" hidden>
+    <div class="sub" id="oSong"></div>
+    <div class="r2"><div class="big" id="oScore">0</div><div class="gb" id="oGrade"></div></div>
+    <div class="nb" id="oBest"></div>
+    <div class="stats">
+      <div><b id="sP">0</b><span>Perfect</span></div>
+      <div><b id="sG">0</b><span>Great</span></div>
+      <div><b id="sO">0</b><span>Good</span></div>
+      <div><b id="sC">0</b><span>최대 콤보</span></div>
+    </div>
+    <div id="oLbWrap" hidden><p class="lbh" id="oLbH">순위</p><ol class="lb scr" id="oLb"></ol></div>
+    <div class="row"><button class="btn" id="back">곡 선택</button><button class="btn pri" id="again">다시 하기</button></div>
+  </div>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ▼▼▼ Firebase 콘솔에서 받은 firebaseConfig 값을 아래에 붙여 넣으세요 ▼▼▼ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDN16DrGE9fZi6kaxBeR7v-wh0eB6rVrAE",
+  authDomain: "night-keys-aa8db.firebaseapp.com",
+  projectId: "night-keys-aa8db",
+  storageBucket: "night-keys-aa8db.firebasestorage.app",
+  messagingSenderId: "125381940593",
+  appId: "1:125381940593:web:b841d9191c4c748013d2d0"
+};
+/* ▲▲▲ 여기까지 ▲▲▲ */
+</script>
+<script>
+{
+const SONGS=[
+ {id:'twinkle',name:'반짝반짝 작은 별',by:'입문용',rps:2.0,
+  seq:'C3+C4 C4 G4 G4 F3+A4 A4 C3+G4:2 F4 F4 E4 E4 G3+D4 D4 C3+C4:2 G4 G4 F4 F4 E4 E4 G3+D4:2 G4 G4 F4 F4 E4 E4 G3+D4:2 C3+C4 C4 G4 G4 F3+A4 A4 C3+G4:2 F4 F4 E4 E4 G3+D4 D4 C3+C4:2'},
+ {id:'turca',name:'터키 행진곡',by:'모차르트',rps:6.0,
+  seq:'B4 A4 G#4 A4 A3+C5 D5 C5 B4 C5 E5 F5 E5 D#5 E5 B5 A5 G#5 A5 B5 A5 G#5 A5 A3+C6 A5 C6 B5 A5 G5 E4+A5 B5 A5 G5 A5 B5 A5 G5 F#5 E5 B4 A4 G#4 A4 A3+C5 D5 C5 B4 C5 E5 F5 E5 D#5 E5 B5 A5 G#5 A5 B5 A5 G#5 A5 A3+C6 A5 B5 C6 B5 A5 G#5 A5 E5 F5 D5 E4+C5 B4 A4 A3+A4:3'},
+ {id:'bee',name:'왕벌의 비행',by:'림스키코르사코프',rps:8.0,
+  seq:'E6 D#6 D6 C#6 D6 C#6 C6 B5 C6 B5 A#5 A5 G#5 G5 F#5 F5 E5 D#5 D5 C#5 D5 C#5 C5 B4 C5 B4 A#4 A4 G#4 G4 F#4 F4 A3+E4 F4 E4 D#4 E4 F4 G4 F#4 E4 F4 E4 D#4 E4 F4 G4 F#4 A3+E4 F4 E4 D#4 D4 C#4 D4 D#4 E4 F4 E4 D#4 D4 C#4 D4 D#4 A3+E4 F4 E4 D#4 E4 F4 G4 F#4 E4 F4 E4 D#4 E4 F4 G4 F#4 A3+E4 F4 E4 D#4 D4 C#4 C4 B3 A3+A4 B4 A4 G#4 A4 B4 C5 B4 A4 B4 A4 G#4 A4 B4 C5 B4 E3+E5 D#5 D5 C#5 D5 C#5 C5 B4 C5 B4 A#4 A4 G#4 G4 F#4 F4 A2+E4:4'},
+ {id:'campanella',name:'라 캄파넬라',by:'리스트',rps:7.0,
+  seq:'D#6:2 D#6 D#5 D#6 D#5:2 G#3+G#5 D#6 G#5 D#6 A#5 D#6 B5 D#6 A#5 D#6 G#5 D#6 G5 D#6 G#5 D#6 D#3+A#5 D#6 B5 D#6 C#6 D#6 B5 D#6 A#5 D#6 G#5 D#6 D#3+A#5:2 G#3+G#5 D#6 G#5 D#6 A#5 D#6 B5 D#6 A#5 D#6 G#5 D#6 G5 D#6 G#5 D#6 C#4+B5 D#6 A#5 D#6 G#5 D#6 G5 D#6 D#3+G#5:2 G#4+B4+D#5+G#5+B5+D#6:4s D#5 D#6 D#5 D#6 E5 E6 D#5 D#6 C#5 C#6 B4 B5 A#4 A#5 G#4 G#5 D#6+B5+G#5+D#5+B4+G#4:4s D#6 E6 D#6 E6 D#6 E6 D#6 C#6 B5 A#5 G#5 G5 G#5 A#5 B5 C#6 G#3+D#6 D#6 D#6 D#6 G#2+G#5:3'},
+ {id:'frost',name:'Frostblade',by:'',rps:9.04,full:true,
+  acc:'A5/4 - - - D5/4+A5/4+D6/4+D4/16+A4/16 - - - D6/1.6 C#6/1.6 D6/1.6 E6/1.6 F6/4 - - - G6/4 - - - D6/4+A6/4+D4/16+A#4/16 - - - F6/8 - - - - - - - A6/4 - - - D6/4+G#6/4+D4/16+B4/16 - - - E6/8 - - - - - - - G#6/4 - - - D6/4+G6/4+D4/12+A#4/12 - - - D#6/8 - - - - - - - D5/1.06667+F5/1.06667@0.67+A3/4 A5/1.06667@0.33 D6/1.06667+F6/1.06667@0.67 A6/1.06667@0.33 D5/4+D6/4+D4/4+A4/4 - - - D6/1.6+A5/4 C#6/1.6 D6/1.6 E6/1.6 F6/4+F5/4 - - - G6/4+G5/4 - - - A5/4+A6/4+D4/8+A4/8 - - - D6/1.06667+D7/1.06667+A6/1.06667@0.67 F6/1.06667@0.33 D6/1.06667+A5/1.06667@0.67 F5/1.06667@0.33 D5/8 - - - D6/4+D7/4 - - - G#5/4+G#6/4+D4/8+B4/8 - - - D6/1.06667+D7/1.06667+B6/1.06667@0.67 A6/1.06667@0.33 F6/1.06667+D6/1.06667@0.67 A5/1.06667@0.33 D5/8 - - - D6/4+D7/4 - - - G5/4+G6/4+D#4/8+G4/8+A#4/8 - - - D#6/1.06667+D#7/1.06667+A#6/1.06667@0.67 G6/1.06667@0.33 D#6/1.06667+A#5/1.06667@0.67 G5/1.06667@0.33 E4/4+A#4/4+D#5/4 - - - C#6/4+A6/4+A2/4+E3/4 - - - D5/2+A5/2+D6/2+D2/4 - - - D6/1.6+A3/2 C#6/1.6+A#3/2@0.33 D6/1.6+C4/2@0.67 E6/1.6 F5/2+F6/2+D4/2 - - - G5/2+G6/2+A2/2+A3/2 - - - A5/2+A6/2+D2/4 - - - F5/2+F6/2+A#3/1.5 B3/1.5 C4/1.5 C#4/1.5 D4/1.5 D#4/1.5 D4/1.5 C#4/1.5 A5/2+A6/2+A3/2 - - - G#5/2+G#6/2+D2/4 - - - E5/2+E6/2+G3/1.5 G#3/1.5 A3/1.5 A#3/1.5 B3/1.5 C4/1.5 C#4/1.5 D4/1.5 A5/2+A6/2+D#4/1.5 E4/1.5 F4/1.5 F#4/1.5 G5/2+G6/2+G4/1.5 D#4/1.5 A#3/1.5 G3/1.5 D#5/2+D#6/2+D#4/1.5 A#3/1.5 G3/1.5 D#3/1.5 D3/1.5 D#3/1.5 E3/1.5 F3/1.5 F5/3+F6/3+G3/1.5 E3/1.5 E6@0.67+C#3/1.5 F#6@0.33+A2/1.5 D5/4+D6/4+D2/2 - F3/2 - D6/1.6+A3/2+D4/2+F4/2 C#6/1.6 D6/1.6+F3/2 E6/1.6 F5/4+F6/4+E2/2 - G3/2 - G5/4+G6/4+A3/2+C#4/2+E4/2 - G3/2 - A5/4+A6/4+D2/2 - A3/2 - D6/1.6+D7/1.6+D4/2+F4/2+A4/2 A6/1.6 F6/1.6+A3/2 A5/1.6 D5/2+D3/2+F3/2 - D3/2+A3/2 - D6/4+D7/4+D3/2+F3/2 - D3/2+A3/2 - G#5/4+G#6/4+E2/2 - G#3/2 - D6/1.6+D7/1.6+B3/2+E4/2+G#4/2 B6/1.6 G#6/1.6+G#3/2 E6/1.6 D5/2+E3/2+G#3/2 - E3/2+B3/2 - D6/4+D7/4+E3/2+G#3/2 - E3/2+B3/2 - G5/4+G6/4+A#1/2 - D#2/2+A#2/2 - D6/1.6+D7/1.6+D#3/2+G3/2 A#6/1.6 G6/1.6+E3/2+G3/2 D6/1.6 D5/2+D#4/1.5 A#3/1.5 G3/1.5 E3/1.5 C#6/2+E6/2+A6/2+A2/1.5+A3/1.5 A5+G3/1.5 B5+F3/1.5 C#6+E3/1.5 D6+D3 - A4+A3+D4+F4 - G4 - A4+A3+D4+F4 - F4 - A4+A3+D4+F4 - E4 - A4+A3+D4+F4 - D4 - A4+A3+D4+F4 - G4 - A4+A3+D4+F4 - A#4 - A4+A3+D4+F4 - G4 - A4+A2 F2 D5/2+D6/2+D2/16 - A3+A4+D3+F3 - G4 - A3+A4+D3+F3 - F4 - A3+A4+D3+F3 - E4 - A3+A4+D3+F3 - D4 - A4+D3+F3+A3 - G4 - A4+D3+F3+A3 - C5 - A#4+D3+F3+A3 - E4+A2 G2 A4+F2 E2 D4+D2/2 - F4+A4+F3/2+A3/2 - G4 - F4+A4+D3/2 - F4+F3/2+A3/2 - F4+A4 - E4+D2/2 - F4+A4+A2/2 - D4+D2/2 - F4+A4+F3/2+A3/2 - G4 - F4+A4+D3/2 - F4+F3/2+A3/2 - F4+A4 - E4+D2/2 - F4+A4+A2/2 - D4+D2/2 - F4+B4+F3/2+B3/2 - A4 - F4+B4+D3/2 - A#4+F5+F3/2+B3/2 - D5 - C#5+B4+D2/2 - D5+F5+A2/2 - D2/2 - A#4+D5+F3/2+A3/2 - D5+F5 - F5+A#5+D3/2 - G5+A#5+F6+F3/2+A3/2 E6 F5+A#5+D6 - A#4+F5+D2/2 A#4+D5 F4+A#4+A2/2 - G5/1.28+D#5/1.28@0.8+G3 A#4/1.28@0.6 G4/1.28@0.4 D#4/1.28@0.2 A#3/1.6+A2/2+F3/2+G3/2 B3/1.6 C4/1.6 C#4/1.6 D4+D2/2 - A3/2 - D4/1.6+G3/2 C#4/1.6 D4/1.6+A3/2 E4/1.6 F4+F3/2 - A3/2 - G4+E3/2 - A2/2+A3/2 - A4+D2/2+D3/2 - A3/2 - F4+G3/2 - A3/2 - F3/2 - A3/2 - A4+E3/2 - A2/2+A3/2 - G#4+D2/2+D3/2 - G#3/2 - E4+F#3/2 - G#3/2 - E3/2 - G#3/2 - G#4+D3/2 - G#3/2 - G3+G4+G1/2+G2/2 - D#3/2 - D#4+A3/2 - D#3/2 - G3/2 - D#3/2 - A3+E3/2 - A#3+B3@0.5+A2/2 C4+C#4@0.5 D4+D2/2+D3/2 - A3/2 - D4/1.6+G3/2 C#4/1.6 D4/1.6+A3/2 E4/1.6 F4+F3/2 - A3/2 - G4+E3/2 - A2/2+A3/2 - A4+D2/2+D3/2 - A3/2 - D5+G3/2 - A3/2 - F3/2 - A3/2 - D5+E3/2 - A2/2+A3/2 - G#4+D2/2+D3/2 - G#3/2 - D5+F#3/2 - G#3/2 - E3/2 - G#3/2 - D5+D3/2 - G#3/2 - D#4+G4+G1/2+G2/2 - A#3/2 - D5+A3/2 - A#3/2 - G3/2 - A#3/2 - C#4/4+G4/4+A#4/4+C#5/4+A2/2 - G3/2 - D4+D5+D2/2+D3/2 - A3/2 - D5/1.6+G3/2 C#5/1.6 D5/1.6+A3/2 E5/1.6 F4+F5+D2/2+D3/2 - A3/2 - G4+G5+E3/2 - A3/2 - A4/3+A5/3+D2/2+D3/2 - A3/2 - F4/3+F5/3+G3/2 - A3/2 - A6/2.13333+D2/2+D3/2 F6/2.13333@0.33 D6/2.13333@0.67+A3/2 - A4/3+A5/3+E3/2 - A3/2 - G#4/3+G#5/3+D2/2+D3/2 - G#3/2 - E4/3+E5/3+F#3/2 - G#3/2 - E6/2.13333+D2/2+D3/2 A#5/2.13333@0.33 G5/2.13333@0.67+G#3/2 - G4/3+G5/3+F#3/2 - G#3/2 - G4/3+G5/3+G1/2+G2/2 - A#3/2 - D#4/3+D#5/3+A3/2 - A#3/2 - G6/2.13333+D#2/2+D#3/2 C6/2.13333@0.33 A#5/2.13333@0.67+A#3/2+D4/2 - A4+A5+A2/2 E5 C#5+E3/2+G3/2 A4 D4+D5+D2/2+D3/2 - A3/2 - D5/1.6+E2/2+E3/2 C#5/1.6 D5/1.6+A3/2 E5/1.6 F4+F5+F2/2+F3/2 - A3/2 - G4+G5+G2/2+G3/2 - G#4+G#5+A3/2 - A4+A5+A2/2+A3/2 - D5+D6+A3/2 - D5+D6+F3/2+D4/2 - D5+D6+A3/2 - D5+D6+A2/2+A3/2 - D5+D6+A3/2 - D5+D6+F3/2+D4/2 - A3/2 - G#4+G#5+E2/2+E3/2 - D5+D6+B3/2 - D5+D6+F#2/2+F#3/2 - D5+D6+B3/2 - D5+D6+G#2/2+G#3/2 - D5+D6+B3/2 - D5+D6+B2/2+B3/2 - E3/2 - C5+C6+A2/8 - D5+D6+A3/2 - C5+C6+G3/2 - B4+B5+A3/2 - A4+A5+F3/2 - F4+A3/2 - E4+G#4+E3/2 - C5+C4/2 - E4/4+G#4/4+E2/2 - B2/2+E3/2 - E4/4+B4/4+E3/2+G#3/2 - E2/2 - B4/4+D5/4+E2/2 - B2/2+E3/2 - E4/2+C5/2+E3/2+G3/2 - B4/2+E3/2 - A4/4+C5/4+A2/2 - E3/2+A3/2 - E4/4+A4/4+A3/2+C4/2 - A2/2 - E4/2+B4/2+A2/2 - A4/2+E3/2+A3/2 - G#4/2+A3/2+C4/2 - A4/2+A3/2 - D4/4+F4/4+A#4/4+G2/2 - D3/2+G3/2 - F4/4+A#4/4+D5/4+G3/2+A#3/2 - G2/2 - A#4/4+D5/4+F5/4+C2/2 - C3/2+G3/2 - G4/2+C5/2+E5/2+G3/2+A#3/2 - D5/2+C3/2 - F4/4+C5/4+E5/4+F2/2 - C3/2+A3/2 - F4/4+A4/4+C5/4+F3/2+C4/2 - F2/2 - F4/2+F2/2 - A4/2+C3/2+F3/2 - F4/2+F3/2+A3/2 - C4/2+F2/2 - G3/4+C#4/4+E4/4+A1/2+A2/2 - A2/2+E3/2 - C4/4+E4/4+E3/2+G3/2 - A2/2 - A3/4+E4/4+G4/4+A1/2+A2/2 - A2/2+E3/2 - A3/2+D4/2+F4/2+B2/2 - G3/2+C4/2+E4/2+C#3/2 - D4/4+F4/4+D2/2+D3/2 - D3/2+F3/2 - D4/4+F3/2+A3/2 - D3/2 - D4/4+F#4/4+A4/4+C2/2+C3/2 - D3/2+F#3/2 - D4/2+G4/2+F#3/2+A3/2 - F4/2+D3/2 - A#3/4+D4/4+G4/4+G1/2+G2/2 - A#2/2+D3/2 - A#3/4+E4/4+D3/2+G3/2 - A#2/2 - A#3/6+D4/6+E4/6+A#4/6+E1/2+E2/2 - E2/2+A#2/2 - A#2/2+E3/2 - D4+A4+E2/2 G#4 A3/4+C#4/4+E4/4+A4/4+A1/2+A2/2 - - - A3+A1/2+A2/2 A3@0.33+A1/2@0.33+A2/2@0.33 A3@0.67+A1/2@0.67+A2/2@0.67 - A3/4+E4/4+G4/4+C#5/4+A1/2+A2/2 - - - A3+E4+A1/2+A2/2 A3@0.33+E4@0.33 A3@0.67+E4@0.67 - A3/2+E4/2+A1/2+A2/2 A3/2+E4/2+A1/2+A2/2 - - A3/2+C#4/2+E4/2+A1/2+A2/2 A3/2+C#4/2+E4/2+A1/2+A2/2 - - A3/2+E4/2+G4/2+A1/2+A2/2 A3/2+E4/2+G4/2+A1/2+A2/2 - - A3/2+E4/2+A4/2+A1/2+A2/2 - - B4+C#5@0.5 D4/4+A4/4+D5/4+D1/2+D2/2 - D2/2 - E5/1.28+D5/1.28@0.8+A2/2 C#5/1.28@0.6 D5/1.28@0.4+D3/4+A3/4 E5/1.28@0.2 F4/4+D5/4+F5/4 - D3/2 - G4/4+D5/4+G5/4+A1/2+A2/2 - D2/2 - A4/3+D5/3+A5/3+D1/2+D2/2 - D2/2 F4+F5 F4/2+F5/2+A2/2 - D4/2+D5/2+D3/4+A3/4 - D7/1.06667+A6/1.06667@0.67 D6/1.06667@0.33 D3/2 - A4/4+D5/4+A5/4+A1/2+A2/2 - D2/2 - G#4/3+D5/3+G#5/3+D1/2+D2/2 - D2/2 E4+E5 E4/2+E5/2+A2/2 - D4/2+D5/2+D3/4+G#3/4+B3/4 - D7/1.06667+A6/1.06667@0.67 D6/1.06667@0.33 D3/2 - G4/4+D5/4+G5/4+A1/2+A2/2 - E2/2 - G4/3+A#4/3+G5/3+D1/2+D2/2 - D2/2 D#4+D#5 D#4/2+D#5/2+A2/2 - E4/2+E5/2+D#3/4+G3/4+A#3/4 - D7/1.06667+G6/1.06667@0.67 D6/1.06667@0.33 A#2/2 - F4/2+F5/2+A1/2+A2/2 - E5+F2/2 D#5 D5+D1/4 E5 F5+D3+F3+A3 G5 A5 G#5 A5+D3+F3+A3 A#5 C6+D2/4 B5 A5+D3+F3+A3 G5 A5 E5 F5+D3+F3+A3 D5 A#4+D1/4 C#5 D5+D3+F3+A3 E5 D5 E5 F5+D3+F3+A3 G5 A5+D2/4 A#5 C6+D3+F3+A3 D6 E6 F6 G6+D3+F3+A3 G#6 A6+D1/4 B6 A6+D3+F3+B3 G#6 G6 F6 E6+D3+F3+B3 C#6 D6+D2/4 E6 F6+D3+F3+B3 C6 C6 B5 A#5+D3+F3+B3 A5 G5+D1/4+D2/4 A#5 B5 C#6 D5/1.06667+D#5/1.06667@0.67+D3+F3+A3+D4 E5/1.06667@0.33+D3@0.33+F3@0.33+A3@0.33+D4@0.33 F5/1.06667+F#5/1.06667@0.67+D3@0.67+F3@0.67+A3@0.67+D4@0.67 G5/1.06667@0.33 D#7+D3/3+G3/3+D4/3 D7 C#7+C3/3@0.67+G3/3@0.67+C4/3@0.67 C7 B6 A#6+A#2/3@0.33+G3/3@0.33+A#3/3@0.33 A6 G#6 G6+G3/4+E4/4+G4/4 - - - A3/1.28+D4/1.28+A4/1.28+G4/1.28@0.8+G1+G2 F#4/1.28@0.6+G1@0.33+G2@0.33 G4/1.28@0.4+G1@0.67+G2@0.67 A4/1.28@0.2 A#3/4+E4/4+G4/4+G1/8+G2/8 - - - C4/4+E4/4+C5/4 - - - D4/4+G4/4+A#4/4+D5/4+G3/4 - - - A#4/8+D5/8+A#3+D#4+G1+G2 A#3@0.33+D#4@0.33+G1@0.33+G2@0.33 A#3@0.67+D#4@0.67+G1@0.67+G2@0.67 - A#3/2+D#4/2+G1/3+G2/3 - - - D4/4+G4/4+A#4/4+D5/4+G3/4 - - - C#4/4+E4/4+A4/4+C#5/4+G3/4 - - - A4/8+A3+E4+G1+G2 A3@0.33+E4@0.33+G1@0.33+G2@0.33 G1@0.67+G2@0.67 - A3/2+E4/2+G1/3+G2/3 - - - C#4/4+E4/4+A4/4+C#5/4+G3/4 - - - C4/4+D#4/4+G#4/4+C5/4+G3/4 - - - C4/2+A4/2+G1+G2 G1@0.33+G2@0.33 A#3/2+C4/2+G1@0.67+G2@0.67 - C4/2.13333+G1/3+G2/3 E4/2.13333@0.33 A4/2.13333@0.67+C3/3@0.67+D#3/3@0.67 - C5/2.13333 D#5/2.13333@0.33+D#3/3@0.33+G#3/3@0.33+C4/3@0.33 G#5/2.13333@0.67 - G4/4+D5/4+G5/4+G1/2+G2/2 - D3/2 - G5+G3/2 F#5 G5+D3/2 A5 A#4/4+G5/4+A#5/4+A1/2+A2/2 - D3/2 - C5/4+A5/4+C6/4+G3/2 - D3/2 - D5/4+A#5/4+D6/4+A#1/2+A#2/2 - D3/2 - G5/4+D6/4+G6/4+G3/2 - D3/2 - D6/2+G1/2+G2/2 - A#5/2+A1/2+A2/2 - G5/2+A#5/2+D6/2+G1/2+G2/2 - D5/2+F1/2+F2/2 - C#5/2+C#6/2+A1/2+A2/2 G5/2@0.33 A#5/2@0.67+E3/2 - G5/4+D6/4+G6/4+A3/2 - E3/2 - D6/2+A1/2+A2/2 - A#5/2+C#3/2 - G5/2+A#5/2+D6/2+A2/2+G3/2 - D5/2+E3/2 - C5/2+C6/2+G#1/2+G#2/2 D#5/2@0.33 G5/2@0.67+D#3/2 - G5/2+G6/2+G3/2 D#6/2@0.33 C6/2@0.67+C4/2 - G5/4+A2/2+G#3/2 E3/2@0.33 C3/2@0.67 - F#4/4+D5/4+F#5/4+D3/4+C4/4 - - - G3/4+G4/4+G1/16+G2/16 - - - A3/4 - - - A#3/4 - - - F#3/4 - - - G3/4+D1/12 - - - A3/4 - - - D3/4 - - - E3/2+D2/2 - F#3/2 - G3/4+G1/16+G2/16 - - - F3/2 - D#3/2 - D3/4 - - - C#3/4 - - - D3/4+G1/16 - - - F#4/4 - - - G4/4 - - - D#4/4 - - - A#3/4+A#4/4+G1/16+G2/16 - - - C4/4+C5/4 - - - D4/4+D5/4 - - - A3/4+A4/4 - - - A#3/4+A#4/4+D1/12 - - - C4/4+C5/4 - - - C#3/4+F#4/4 - - - G3/2+G4/2+D2/2 - A3/2+A4/2 - D4+A#4+G1/6+G2/6 - D4 - C#4 - A3+G2/2 - E4+C5+D3/2 - C4 - G#3+G1/4+G2/4 - C4 - D4+A#4+D5+G1/2 - G4+G2/4 - A#4 - G4+D3/2 - D5/1.06667+F#5/1.06667+A4/1.06667@0.67+G2/2+G3/2 A#4/1.06667@0.33+F3/2@0.33 C5/1.06667+D5/1.06667@0.67+D#3/2@0.67 D#5/1.06667@0.33 F5/1.06667+G5/1.06667@0.67+D3 A5/1.06667@0.33+A#2 A#5/1.06667+C6/1.06667@0.67+G2/2 D6/1.06667@0.33 D#5/12+G5/12+D#6/12+C2/3+C3/3 - D3/3 D#3/3 G3/3 C4/3 D4/3 D#4/3 G4/3 D#4/3 A#3/3 G3/3 D5/4+D6/4+A#3/3 G3/3 D#3/3 C3/3 F4/4+F5/4+F2/3 C3/3 F3/3 G3/3 D#5/8+D#6/8+A3/3 C4/3 D4/3 D#4/3 F4/3 D#4/3 A#3/3 G3/3 D5/2+D6/2+F3/3 D#3/3 C5/2+C6/2+C3/3 F2/3 D5/12+F5/12+D6/12+A#1/3+A#2/3 - F3/3 G3/3 A3/3 A#3/3 D4/3 F4/3 A#4/3 F4/3 D4/3 A#3/3 F4/4+F5/4+A3/3 F3/3 D3/3 A#2/3 D#4/4+D#5/4+D#2/3 A#2/3 D#3/3 F3/3 D5/8+D6/8+G3/3 A#3/3 D4/3 D#4/3 F4/3 D#4/3 D4/3 A#3/3 C5/2+C6/2+F3/3 D#3/3 A#4/2+A#5/2+D3/3 A#2/3 D5/12+F5/12+D6/12+A1/3+A2/3 - D3/3 E3/3 G3/3 A3/3 B3/3 D4/3 G4/3 D4/3 A#3/3 A3/3 C5/4+C6/4+G3/3 D3/3 B2/3 A2/3 F5/4+F6/4+D2/3 D3/3 G3/3 A3/3 D#5/8+D#6/8+A#3/3 C4/3 D4/3 E4/3 F#4/3 A4/3 E4/3 D4/3 D5/4+D6/4+C4/3 A3/3 F#3/3 D3/3 C5/8+C6/8+G2/3 D3/3 G3/3 A3/3 B3/3 C4/3 D4/3 E4/3 B4/8+B5/8+F#4/3 E4/3 D4/3 B3/3 A3/3 G3/3 D3/3 B2/3 D5/8+A#5/8+D6/8+F2/3 D3/3 A3/3 B3/3 D4/3 B3/3 A3/3 D3/3 E5/8+A5/8+C#6/8+E6/8+E2/3 D3/3 G#3/3 B3/3 E4/3 D4/3 B3/3 E3/3 D#5/12+A#5/12+F6/12+D#2/3+D#3/3 - G3/3 A#3/3 D4/3 D#4/3 F#4/3 G4/3 A#4/3 D#4/3 D4/3 C4/3 D#5/4+A#5/4+D#6/4+D4/3 A#3/3 G3/3 D#3/3 D5/4+F5/4+D6/4+F2/3 D3/3 F3/3 G3/3 A5/8+D6/8+F6/8+A3/3 C4/3 D4/3 F4/3 A4/3 F4/3 D#4/3 D4/3 D#5/4+G5/4+A#5/4+D#6/4+C4/3 B3/3 G3/3 D3/3 A#4/12+D5/12+D6/12+A#1/3+A#2/3 - F3/3 A3/3 A#3/3 D4/3 D#4/3 F4/3 A4/3 D#4/3 F4/3 D4/3 C5/4+F5/4+C6/4+A#3/3 F#3/3 F3/3 D3/3 A#4/4+D5/4+A#5/4+D#2/3 D3/3 G3/3 A3/3 A#5/4+E6/4+G6/4+A#3/3 D4/3 D#4/3 F4/3 D5/2+A#4/3 D#4/3 A#4/2+D4/3 A#3/3 A#4/4+D5/4+A#5/4+A3/3 G3/3 D3/3 A#2/3 A4/8+D#5/8+A5/8+C2/3 G2/3 C3/3 D3/3 D#3/3 G3/3 C4/3 D4/3 G4/8+C5/8+E5/8+D#4/3 D4/3 C4/3 G3/3 D#3/3 D3/3 C3/3 G2/3 G5/4+C6/4+D#6/4+G6/4+C2/3 G2/3 C3/3 D3/3 D#4/4+G4/4+D#3/3 G3/3 C4/3 D4/3 G4/4+C5/4+D#4/3 D4/3 C4/3 G3/3 G4/4+D#5/4+G5/4+D#3/3 D3/3 C3/3 G2/3 G4/8+D5/8+G5/8+D2/3 A2/3 C3/3 E3/3 F#3/3 A3/3 C4/3 D4/3 A4/8+D5/8+F#5/8+F#4/3 D4/3 C4/3 A3/3 F#3/3 E3/3 D3/3 A2/3 G5/2+C6/2+D#6/2+G6/2+D2/2+D3/2 - E6+F#3/2 C6+A3/2 G5/4+A#3/2 C4/2 D4/2 F#4/2 A5/2+D6/2+F#6/2+A6/2+D2/2+D3/2 - F6+F3/2 D6+A3/2 A5/1.6+D4/2 F#5/1.6 D5/1.6 A4/1.6 G1/28+G2/28 - - - G3/4 - - - A3/4 - - - F#3/4 - - - G3/4 - - - A3/4 - - - D3/4 - - - E3/2+C2/2+C3/2 - F#3/2+D2/2+D3/2 - G3/4+G1/28+G2/28 - - - F3/2 - D#3/2 - D3/4 - - - C#3/4 - - - D3/8 - - - - - - - D3/2+D4/2 D3/2@0.33+D4/2@0.33 D3/2@0.67+D4/2@0.67 - D#3/2+D#4/2+G2/2 D#3/2@0.33+D#4/2@0.33 D#3/2@0.67+D#4/2@0.67+G#2 A2 F3/4+F4/4+A#1/12+A#2/12 - - - F3/4 - - - F#3/4 - - - C3/4+G1/20 - - - F3/4 - - - D#3/4 - - - A2/4+G1/8 - - - A#2/2+G3/2 - C3/2+A3/2 - C#3/4+A#3/4+C#4/4+A#1/12+A#2/12 - - - C3/2+A3/2 - D3/2+A#3/2 - D#3/4+A#3/4+D#4/4 - - - F3/2+D4/2+G1/12+G2/12 - F#3/2+D#4/2 - A3/8+D4/8+F4/8 - - - - - - - F4/2+A4/2+F5/2+G1/4 F4/2@0.33+A4/2@0.33+F5/2@0.33 F4/2@0.67+A4/2@0.67+F5/2@0.67 - A4/2+C5/2+A5/2+G2+G2@0.5 A4/2@0.33+C5/2@0.33+A5/2@0.33+G2+G2@0.5 A4/2@0.67+C5/2@0.67+A5/2@0.67+G2+G2@0.5 G2+G2@0.5 C#2/2+C#3/2 - C#3/2 - C#4/4+G#4/4+C#5/4 - C2/2+C3/2 - D#4/4+G#4/4+D#5/4+C3/2 - - - C4/4+G4/4+C5/4+C2/2+C3/2 - C3/2 - C#4/4+G#4/4+C#5/4 - C#2/2+C#3/2 - D#4/4+G#4/4+D#5/4+C#3/2 - - - G#3/4+C4/4+G4/4+C2/2+C3/2 - - - C#4/2+F4/2+A#4/2+G#1/2+G#2/2 - D#4/2+F#4/2+B4/2+G1/2+G2/2 - C#4/4+E4/4+C#5/4+C#2/2+C#3/2 - C#3/2 - B3/2+E4/2+B4/2 - A3/2+E4/2+A4/2+C2/2+C3/2 - G#3/4+D4/4+G#4/4 - - - G3/4+E4/4+G4/4+C2/2+C3/2 - C3/2 - G#3/4+E4/4+G#4/4 - C#2/2+C#3/2 - E4/2+C#5/2+C#3/2 E4/2@0.33+C#5/2@0.33 E4/2@0.67+C#5/2@0.67 - G4/2+E5/2+C2/2+C3/2 G4/2@0.33+E5/2@0.33 G4/2@0.67+E5/2@0.67 - C5/1.28+D#5/1.28@0.8+G#1 E5/1.28@0.6+G#2 F#5/1.28@0.4+G1/2 G#5/1.28@0.2 A5/2+D2/2+D3/2 - D3/2 - A4/4 - D2/2+D3/2 - A#4/4+D3/2 - - - F4/4+D2/2+D3/2 - D3/2 - A4/4 - D2/2+D3/2 - G4/4+D3/2 - - - E4/4+D2/2+D3/2 - - - E4/2+A1/2+A2/2 G2 F4/2+F2 E2 G4/4+D2/2+D3/2 - D3/2 - A4/4 - D2/2+D3/2 - A#4/4+D3/2 - - - A4/2+D2/2+D3/2 - G4/2+D3/2 - G4/4+A#4/4+E5/4 - D2/2+D3/2 - E4/4+D3/2 - - - A#4/2+E5/2+G5/2+D2/2+D3/2 - E5 C#5 E4/2+A#4/2+A1/2+A2/2 - A4/2+A#2 A2 F5+G1/2+G2/2 - E5 - A#4+G2/2 - F5+D3/2+G3/2+A#3/2 - E5 - A#4+F2 F#2 G2/2 - D2/2 - G1/2+G2/2 - F5 - E5+G2/2 - A#4+D3/2+G3/2+A#3/2 - F5 - E5+D3/2 - A#4+G1/2+G2/2 - F5 - E5+F#1/2+F#2/2 - D5 - A4+D3/2 - E5+F#3/2+A3/2+D4/2 - D5/4 - D3/2 - A4/2+F3/2+A3/2 - A2/2 - F#1/2+F#2/2 - E5 - D5+A2/2 - A4+D3/2+F#3/2 - E5 - D5+F2 G2 A4+A1/2+A2/2 - D5 - F5+G1/2+G2/2 - E5 - A#4+G2/2 - F5+D3/2+G3/2+A#3/2 - F4/8+E5/8 - G2 G#2 E4/2+A2/2 - A#2/2 - A4+F5+A1/2+A2/2 - E5 - E4+A#4+A2/2 - F5+E3/2+A3/2 - E5 - A4 - G5+C#2/2+C#3/2 - E5+C#2/2+C#3/2 - G4+E5+D2/2+D3/2 - D5 - E4+A4+A2/2 - E5+D3/2+A3/2 - D5/8 - - - G4/2+D2/2 A2/2@0.33 D3/2@0.67 - A3/4+D4/4+F#4/4+D3/2 - D2/2 - D4+A2/2 A4 D5+F#3/2 E5 A4/4+F#5/4+A5/4+F#2/2 - D3/2 - D5/4+F#5/4+A5/4+F#3/2 - A3/2 - C5+C6+G2/2 - A#4+A#5+D3/2 - D4+D5+F3/1.5 A3/1.5 C5+C6+A#3/1.5 C4/1.5 A#4/8+D5/8+A#5/8+G3/4+D4/4+F4/4 - G2/2 - D3/2 - G3/2 - G3/2+A#3/2+E4/2 - C5+C6+C2/2 - A#4+A#5+G2/2 - E4+E5+C3/2 - C5+C6+E3/2 - A#4+A#5+G3/2 - E4+E5+A#3/2 - G4+G5+C3/2 - A#4+A#5+F2/2 - A4+A5+C3/2 - C4+C5+E3/1.5 F3/1.5 A#4+A#5+A3/1.5 C4/1.5 A4/8+C5/8+A5/8+A3/4+C4/4+F4/4 - F2/2 - C3/2 - F3/2 - A3/2+C#4/2+E4/2 - A#4+A#5+F2/2 - A4+A5+D3/2 - D4+D5+A3/2 - A#4+A#5+D4/2 - A4+A5+F3/2 - A#3+A#4+D3/2 - A4+A5+A#2/2 - A4+A5 - G4+G5 - A#4+D5+G1/2+G2/2 - A4+A5 - G4+G5 - A4+D5+F1/2+F2/2 - A4+A5 - G4+G5 - G#4+E5+E1/2+E2/2 - B4+B5 - G#4+G#5 - D4+B4+D5+E1/2+E2/2 - F5+F6 - G4+G5 - A4/4+D5/4+F5/4+E1/2+E2/2 - G2 G#2 C#5+A1/2+A2/2 - E4+A2/2 G4 D5+G3/1.5 E3/1.5 E4+C#3/1.5 G4+A2/1.5 A#4+E5+A1/2+A2/2 - E4+A2/2 G4 D5+G3/1.5 E3/1.5 G4+C#3/1.5 D5+A2/1.5 A4/2+E5/2+A5/2+A1/2+A2/2 - A5+A2/2 A6 A5/1.06667+A6/1.06667@0.67+G3/1.5 A5/1.06667@0.33+E3/1.5 A6/1.06667+A5/1.06667@0.67+C#3/1.5 A6/1.06667@0.33+A2/1.5 E6/1.28+F6/1.28@0.8+A1/2 E6/1.28@0.6 C#6/1.28@0.4+A2/2+E3/2+A3/2 A5/1.28@0.2 F5+A2/2+E3/2+A3/2 E5 C#5+A2/2+E3/2+A3/2 A4 D4/2+A4/2+D5/2+D1/2+D2/2 - D3/2+A3/2 - D5+A2/2 C#5 D5+D3/2+A3/2 E5 F4/2+D5/2+F5/2+D2/2 - D3/2+A3/2 - G4/2+D5/2+G5/2+A2/2 - D3/2+A3/2 - A4/4+D5/4+A5/4+D1/2+D2/2 - D3/2+A3/2 - F4/2+D5/2+F5/2+A2/2 - D3/2+A3/2 - D4/2+A4/2+D2/2 - D3/2+A3/2 - A4/2+D5/2+A5/2+A2/2 - D3/2+A3/2 - G#4/4+E5/4+G#5/4+D1/2+D2/2 - E3/2+A3/2 - E4/2+B4/2+E5/2+A2/2 - E3/2+A3/2 - E4/2+G4/2+D2/2 - E3/2+A3/2 - G4/2+E5/2+G5/2+A2/2 - E3/2+A3/2 - G4/4+D#5/4+G5/4+D1/2+D2/2 - E3/2+A3/2 - D#4/2+A#4/2+D#5/2+A2/2 - E3/2+A3/2 - E4/2+G4/2+D2/2 - E3/2+A3/2 - F4/2+D5/2+F5/2+A2/2 - F5+E5@0.67+E3/2+A3/2 D#5@0.33 D4/2+A4/2+D5/2+D1/2+D2/2 - D3/2+A3/2 - D5+A2/2 C#5 D5+D3/2+A3/2 E5 F4/2+D5/2+F5/2+D2/2 - D3/2+A3/2 - G4/2+D5/2+G5/2+A2/2 - D3/2+A3/2 - A4/4+D5/4+A5/4+D1/2+D2/2 - D3/2+A3/2 - D5/2+A5/2+D6/2+A2/2 - D3/2+A3/2 - D4/2+A4/2+D5/2+D2/2 - D3/2+A3/2 - D5/2+A5/2+D6/2+A2/2 - D3/2+A3/2 - G#4/4+D5/4+G#5/4+E1/2+E2/2 - E3/2+B3/2 - D5/2+G#5/2+D6/2+B2/2+G#3/2+B3/2 - E3/2+B3/2 - D4/2+G4/2+D5/2+E2/2 - E3/2+A#3/2 - D5/2+G5/2+D6/2+A#2/2+G3/2+A#3/2 - E3/2+A#3/2 - G4/4+D5/4+G5/4+D#1/2+D#2/2 - D#3/2+A#3/2 - D5/2+G5/2+D6/2+A#2/2+G3/2+A#3/2 - D#3/2+A#3/2 - D4/2+G4/2+E2/2 - E3/2+A#3/2 - A3/4+E4/4+A4/4+A1+A2 G2 F2 E2 D6/2+A6/2+D7/2+D3/4+F3/4+A3/4+D4/4 - - - D5+D2+D3 C#5+D2@0.33+D3@0.33 D5+D2@0.67+D3@0.67 E5 F4/2+D5/2+F5/2+A1/4+A2/4 - - - G4/2+D5/2+G5/2+A#2/2 D3/2@0.33 G3/2@0.67 - A#4/4+D5/4+A5/4+D3/4+A#3/4+D4/4 - - - F4/2+D5/2+F5/2+D2+D3 D2@0.33+D3@0.33 D6/1.2+F6/1.2@0.75+D2@0.67+D3@0.67 A6/1.2@0.5 C7/1.2@0.25+A1/4+A2/4 A6/1.2+F6/1.2@0.75 D6/1.2@0.5 A#5/1.2@0.25 A4/4+D5/4+A5/4+A2/1.5 D3/1.5 F3/1.5 A3/1.5 G#4/4+D5/4+G#5/4+D3/4+B3/4+D4/4 - - - E4/2+B4/2+E5/2+D2+D3 D2@0.33+D3@0.33 B5/1.2+E6/1.2@0.75+D2@0.67+D3@0.67 G#6/1.2@0.5 A6/1.2@0.25+A1/4+A2/4 G#6/1.2+E6/1.2@0.75 D6/1.2@0.5 B5/1.2@0.25 G4/4+D5/4+G5/4+D3/2 F3/2@0.33 B3/2@0.67 - G4/4+D#5/4+G5/4+D3/4+A#3/4+D4/4 - - - D#4/2+A#4/2+D#5/2+D2+D3 D2@0.33+D3@0.33 D#6/1.6+D2@0.67+D3@0.67 G6/1.6 A#6/1.6+D2/3+D3/3 C#7/1.6 A#6/1.6+A1/3@0.67+A2/3@0.67 G6/1.6 E6/1.6 C#6/1.6+G1/3@0.33+G2/3@0.33 A#5/1.6 G5/1.6 D4/4+A4/4+D5/4+D2/2 - D3/2 A3/2 D5+D4/2 C#5 D5+A3/2 E5+D3/2 F4/4+D5/4+F5/4+E2/2 - E3/2 A3/2 G4/4+D5/4+G5/4+E4/2 C#4/2 A3/2 - A4/4+D5/4+A5/4+F2/2 - F3/2 D4/2 D5/4+D6/4+F4/2 D4/2 A3/2 F3/2 D4/4+A4/4+D3/2 A2/2 D2/2 - D5/4+A5/4+D6/4+F2/2 D3/2 F3/2 - G#4/4+D5/4+G#5/4+E2/2 D3/2 G#3/2 B3/2 D5/4+G5/4+D6/4+D4/2 B3/2 G#3/2 E3/2 F4/4+D5/4+G2/2+G3/2 - F2/2+F3/2 - D5/4+G5/4+D6/4+D2/2+D3/2 - G#1/2+G#2/2 - F5/4+A5/4+F6/4+A1/2 A2/2 E3/2 G3/2 E5/4+A5/4+E6/4+A3/2 C#4/2 E4/2 G4/2 A4/4+E5/4+A4/2 E4/2 C#4/2 A3/2 C#5/4+E5/4+A5/4+C#6/4 E3/1.5 C#3/1.5 A2/1.5 D5+D6+D2/2+D3/2 - F4+A4+A3/2 - F4+A4+D5+A#3/2 - E4+G4+G3/2 - D5+D6+D2/2+D3/2 - D4+F4+F3/2 - D4+G4+G3/2 - C#4+E4+E3/2 - D5+D6+D1/2+D2/2 - F4+A4+A3/2 - F4+A4+D5+A#2/2+A#3/2 - E4+G4+G3/2 - D5+D6+D1/2+D2/2 - D4+F4+F3/2 - D4+G4+A2/2+G3/2 - C#4+E4+E3/2 - D5+D6+D1/2 A5 C#5+C#6+A1/2+D2/2 - D5+D6+D2/2 A5 C5+C6+A2/2+D3/2 - D5+D6+D3/2+A3/2 A5 C5+C6+A2/2 - D5+D6+D2/2 A5 C5+C6+A2/2+D3/2 - D5+D6+D1/2 A5 C#5+C#6+A1/2+D2/2 - D5+D6+D2/2 A5 C5+C6+A2/2+D3/2 - D5+D6+D3/2+A3/2 E5 C5+C6+A2/2 E5 D5+D6+D2/2 E5 D5+D6+A2/2+D3/2 C5+C6 A5+A6+D1/2 D6 A5+A1/2+D2/2 D6 E5+E6+D2/2 D6 A5+A2/2+D3/2 D6 E5+C6+D1/2 A5 D5+A1/2+D2/2 A5 F5+D6+D2/2 A5 D5+A2/2+D3/2 A5 D6/8+F6/8+A6/8+D7/8+A2/8+D3/8+F3/8+A3/8 - - - - - - - A3/4+D4/4+F4/4+D1/2+D2/2+A2/2 - - - A3/2+D4/2+F4/2+D1/2+D2/2+A2/2 - A3/2+D4/2+F4/2+D1/2+D2/2+A2/2 - A3/16+D4/16+F4/16+D1/16+D2/16+A2/16 - - - - - - - - - - - - - - -',
+  seq:'A5 - - - D5+A5+D6 - - - D6 C#6 D6 E6 F6 - - - G6 - - - D6+A6 - - - F6:8 A6 - - - D6+G#6 - - - E6:8 G#6 - - - D6+G6 - - - D#6:8 D5:4s D5+D6 - - - D6 C#6 D6 E6 F6 - - - G6 - - - A5+A6 - - - D6+D7:4s - - - - D6+D7 - - - G#5+G#6 - - - D6+D7:4s - - - - D6+D7 - - - G5+G6 - - - D#6+D#7:4s - - - - C#6+A6 - - - D5+A5+D6 - - - D6 C#6 D6 E6 F5+F6 - - - G5+G6 - - - A5+A6 - - - F5+F6 - - - - - - - A5+A6 - - - G#5+G#6 - - - E5+E6 - - - - - - - A5+A6 - - - G5+G6 - - - D#5+D#6 - - - - - - - F5+F6 - - - D5+D6 - - - D6 C#6 D6 E6 F5+F6 - - - G5+G6 - - - A5+A6 - - - D6+D7 A6 F6 A5 D5 - - - D6+D7 - - - G#5+G#6 - - - D6+D7 B6 G#6 E6 D5 - - - D6+D7 - - - G5+G6 - - - D6+D7 A#6 G6 D6 D5 - - - C#6+E6+A6 - - - D6 - A4 - G4 - A4 - F4 - A4 - E4 - A4 - D4 - A4 - G4 - A4 - A#4 - A4 - G4 - A4 - D5+D6 - A3+A4 - G4 - A3+A4 - F4 - A3+A4 - E4 - A3+A4 - D4 - A4 - G4 - A4 - C5 - A#4 - E4 - A4 - D4 - F4+A4 - G4 - F4+A4 - F4 - F4+A4 - E4 - F4+A4 - D4 - F4+A4 - G4 - F4+A4 - F4 - F4+A4 - E4 - F4+A4 - D4 - F4+B4 - A4 - F4+B4 - A#4+F5 - D5 - C#5+B4 - D5+F5 - - - A#4+D5 - D5+F5 - F5+A#5 - G5+A#5+F6 - F5+A#5+D6 - A#4+F5 - F4+A#4 - G5:4s A#3 B3 C4 C#4 D4 - A3 - D4 C#4 D4 E4 F4 - A3 - G4 - A2+A3 - A4 - A3 - F4 - A3 - F3 - A3 - A4 - A2+A3 - G#4 - G#3 - E4 - G#3 - E3 - G#3 - G#4 - G#3 - G3+G4 - D#3 - D#4 - D#3 - G3 - D#3 - A3 - A#3:2s D4 - A3 - D4 C#4 D4 E4 F4 - A3 - G4 - A2+A3 - A4 - A3 - D5 - A3 - F3 - A3 - D5 - A2+A3 - G#4 - G#3 - D5 - G#3 - E3 - G#3 - D5 - G#3 - D#4+G4 - A#3 - D5 - A#3 - G3 - A#3 - C#4+G4+A#4+C#5 - G3 - D4+D5 - A3 - D5 C#5 D5 E5 F4+F5 - A3 - G4+G5 - A3 - A4+A5 - A3 - F4+F5 - A3 - A6:4s A4+A5 - A3 - G#4+G#5 - G#3 - E4+E5 - G#3 - E6:4s G4+G5 - G#3 - G4+G5 - A#3 - D#4+D#5 - A#3 - G6:4s A4+A5 - E3+G3 - D4+D5 - A3 - D5 C#5 D5 E5 F4+F5 - A3 - G4+G5 - G#4+G#5 - A4+A5 - D5+D6 - D5+D6 - D5+D6 - D5+D6 - D5+D6 - D5+D6 - - - G#4+G#5 - D5+D6 - D5+D6 - D5+D6 - D5+D6 - D5+D6 - D5+D6 - - - C5+C6 - D5+D6 - C5+C6 - B4+B5 - A4+A5 - F4 - E4+G#4 - C5 - E4+G#4 - B2+E3 - E4+B4 - E2 - B4+D5 - B2+E3 - E4+C5 - B4 - A4+C5 - - - E4+A4 - - - E4+B4 - A4 - G#4 - A4 - D4+F4+A#4 - D3+G3 - F4+A#4+D5 - G2 - A#4+D5+F5 - C3+G3 - G4+C5+E5 - D5 - F4+C5+E5 - - - F4+A4+C5 - - - F4 - A4 - F4 - C4 - G3+C#4+E4 - A2+E3 - C4+E4 - A2 - A3+E4+G4 - A2+E3 - A3+D4+F4 - G3+C4+E4 - D4+F4 - D3+F3 - D4 - D3 - D4+F#4+A4 - D3+F#3 - D4+G4 - F4 - A#3+D4+G4 - A#2+D3 - A#3+E4 - A#2 - A#3+D4+E4+A#4 - E2+A#2 - A#2+E3 - D4+A4 G#4 A3+C#4+E4+A4 - - - A3 - - - A3+E4+G4+C#5 - - - A3+E4 - - - A3+E4 A3+E4 - - A3+C#4+E4 A3+C#4+E4 - - A3+E4+G4 A3+E4+G4 - - A3+E4+A4 - - - D4+A4+D5 - D2 - E5:4s F4+D5+F5 - D3 - G4+D5+G5 - D2 - A4+D5+A5 - - F4+F5 F4+F5 - D4+D5 - D7:2s - - A4+D5+A5 - - - G#4+D5+G#5 - - E4+E5 E4+E5 - D4+D5 - D7:2s - - G4+D5+G5 - - - G4+A#4+G5 - - D#4+D#5 D#4+D#5 - E4+E5 - D7:2s - - F4+F5 - E5 D#5 D5 E5 F5 G5 A5 G#5 A5 A#5 C6 B5 A5 G5 A5 E5 F5 D5 A#4 C#5 D5 E5 D5 E5 F5 G5 A5 A#5 C6 D6 E6 F6 G6 G#6 A6 B6 A6 G#6 G6 F6 E6 C#6 D6 E6 F6 C6 C6 B5 A#5 A5 G5 A#5 B5 C#6 D5:4s D#7 D7 C#7 C7 B6 A#6 A6 G#6 G6 - - - A3+D4+A4:4s A#3+E4+G4 - - - C4+E4+C5 - - - D4+G4+A#4+D5 - - - A#4+D5:8 D4+G4+A#4+D5 - - - C#4+E4+A4+C#5 - - - A4:8 C#4+E4+A4+C#5 - - - C4+D#4+G#4+C5 - - - C4+A4 - A#3+C4 - C4:8s G4+D5+G5 - - - G5 F#5 G5 A5 A#4+G5+A#5 - - - C5+A5+C6 - - - D5+A#5+D6 - - - G5+D6+G6 - - - D6 - A#5 - G5+A#5+D6 - D5 - C#5+C#6 - - - G5+D6+G6 - - - D6 - A#5 - G5+A#5+D6 - D5 - C5+C6 - D#3 - G5+G6 - C4 - G5 - - - F#4+D5+F#5 - - - G3+G4 - - - A3 - - - A#3 - - - F#3 - - - G3 - - - A3 - - - D3 - - - E3 - F#3 - G3 - - - F3 - D#3 - D3 - - - C#3 - - - D3 - - - F#4 - - - G4 - - - D#4 - - - A#3+A#4 - - - C4+C5 - - - D4+D5 - - - A3+A4 - - - A#3+A#4 - - - C4+C5 - - - C#3+F#4 - - - G3+G4 - A3+A4 - D4+A#4 - D4 - C#4 - A3 - E4+C5 - C4 - G#3 - C4 - D4+A#4+D5 - G4 - A#4 - G4 - D5+F#5:4s F5:4s D#5+G5+D#6:12 D5+D6 - D#3 - F4+F5 - F3 - D#5+D#6:8 D5+D6 - C5+C6 - D5+F5+D6:12 F4+F5 - D3 - D#4+D#5 - D#3 - D5+D6:8 C5+C6 - A#4+A#5 - D5+F5+D6:12 C5+C6 - B2 - F5+F6 - G3 - D#5+D#6:8 D5+D6 - F#3 - C5+C6:8 B4+B5:8 D5+A#5+D6:8 E5+A5+C#6+E6:8 D#5+A#5+F6:12 D#5+A#5+D#6 - G3 - D5+F5+D6 - F3 - A5+D6+F6:8 D#5+G5+A#5+D#6 - G3 - A#4+D5+D6:12 C5+F5+C6 - F3 - A#4+D5+A#5 - G3 - A#5+E6+G6 - D#4 - D5 - A#4 - A#4+D5+A#5 - D3 - A4+D#5+A5:8 G4+C5+E5:8 G5+C6+D#6+G6 - C3 - D#4+G4 - C4 - G4+C5 - C4 - G4+D#5+G5 - C3 - G4+D5+G5:8 A4+D5+F#5:8 G5+C6+D#6+G6 - - - G5 - - - A5+D6+F#6+A6 - - - A5 F#5 D5 A4 - - - - G3 - - - A3 - - - F#3 - - - G3 - - - A3 - - - D3 - - - E3 - F#3 - G3 - - - F3 - D#3 - D3 - - - C#3 - - - D3:8 D3+D4 - - - D#3+D#4 - - - F3+F4 - - - F3 - - - F#3 - - - C3 - - - F3 - - - D#3 - - - A2 - - - A#2+G3 - C3+A3 - C#3+A#3+C#4 - - - C3+A3 - D3+A#3 - D#3+A#3+D#4 - - - F3+D4 - F#3+D#4 - A3+D4+F4:8 F4+A4+F5 - - - A4+C5+A5 - - - C#2+C#3 - C#3 - C#4+G#4+C#5 - C2+C3 - D#4+G#4+D#5 - - - C4+G4+C5 - C3 - C#4+G#4+C#5 - C#2+C#3 - D#4+G#4+D#5 - - - G#3+C4+G4 - - - C#4+F4+A#4 - D#4+F#4+B4 - C#4+E4+C#5 - C#3 - B3+E4+B4 - A3+E4+A4 - G#3+D4+G#4 - - - G3+E4+G4 - C3 - G#3+E4+G#4 - C#2+C#3 - E4+C#5 - - - G4+E5 - - - C5:4s A5 - D3 - A4 - D2+D3 - A#4 - - - F4 - D3 - A4 - D2+D3 - G4 - - - E4 - - - E4 - F4 - G4 - D3 - A4 - D2+D3 - A#4 - - - A4 - G4 - G4+A#4+E5 - - - E4 - - - A#4+E5+G5 - E5 C#5 E4+A#4 - A4 - F5 - E5 - A#4 - F5 - E5 - A#4 - - - - - - - F5 - E5 - A#4 - F5 - E5 - A#4 - F5 - E5 - D5 - A4 - E5 - D5 - - - A4 - - - - - E5 - D5 - A4 - E5 - D5 - A4 - D5 - F5 - E5 - A#4 - F5 - F4+E5:8 A4+F5 - E5 - E4+A#4 - F5 - E5 - A4 - G5 - E5 - G4+E5 - D5 - E4+A4 - E5 - D5:8 A3+D4+F#4 - - - D4 A4 D5 E5 A4+F#5+A5 - - - D5+F#5+A5 - - - C5+C6 - A#4+A#5 - D4+D5 - C5+C6 - A#4+D5+A#5:8 - - C5+C6 - A#4+A#5 - E4+E5 - C5+C6 - A#4+A#5 - E4+E5 - G4+G5 - A#4+A#5 - A4+A5 - C4+C5 - A#4+A#5 - A4+C5+A5:8 - - A#4+A#5 - A4+A5 - D4+D5 - A#4+A#5 - A4+A5 - A#3+A#4 - A4+A5 - A4+A5 - G4+G5 - A#4+D5 - A4+A5 - G4+G5 - A4+D5 - A4+A5 - G4+G5 - G#4+E5 - B4+B5 - G#4+G#5 - D4+B4+D5 - F5+F6 - G4+G5 - A4+D5+F5 - - - C#5 - E4 G4 D5 - E4 G4 A#4+E5 - E4 G4 D5 - G4 D5 A4+E5+A5 - A5 A6 A5:4s E6:4s F5 E5 C#5 A4 D4+A4+D5 - - - D5 C#5 D5 E5 F4+D5+F5 - - - G4+D5+G5 - - - A4+D5+A5 - D3+A3 - F4+D5+F5 - D3+A3 - D4+A4 - D3+A3 - A4+D5+A5 - D3+A3 - G#4+E5+G#5 - E3+A3 - E4+B4+E5 - E3+A3 - E4+G4 - E3+A3 - G4+E5+G5 - E3+A3 - G4+D#5+G5 - E3+A3 - D#4+A#4+D#5 - E3+A3 - E4+G4 - E3+A3 - F4+D5+F5 - E3+A3 - D4+A4+D5 - - - D5 C#5 D5 E5 F4+D5+F5 - - - G4+D5+G5 - - - A4+D5+A5 - D3+A3 - D5+A5+D6 - D3+A3 - D4+A4+D5 - D3+A3 - D5+A5+D6 - D3+A3 - G#4+D5+G#5 - E3+B3 - D5+G#5+D6 - E3+B3 - D4+G4+D5 - E3+A#3 - D5+G5+D6 - E3+A#3 - G4+D5+G5 - D#3+A#3 - D5+G5+D6 - D#3+A#3 - D4+G4 - E3+A#3 - A3+E4+A4 - - - D6+A6+D7 - - - D5 C#5 D5 E5 F4+D5+F5 - - - G4+D5+G5 - - - A#4+D5+A5 - - - F4+D5+F5 - D6:6s A4+D5+A5 - - - G#4+D5+G#5 - - - E4+B4+E5 - B5:6s G4+D5+G5 - - - G4+D#5+G5 - - - D#4+A#4+D#5 - D#6:10s D4+A4+D5 - - - D5 C#5 D5 E5 F4+D5+F5 - - - G4+D5+G5 - - - A4+D5+A5 - - - D5+D6 - - - D4+A4 - - - D5+A5+D6 - - - G#4+D5+G#5 - - - D5+G5+D6 - - - F4+D5 - - - D5+G5+D6 - - - F5+A5+F6 - - - E5+A5+E6 - - - A4+E5 - - - C#5+E5+A5+C#6 - - - D5+D6 - F4+A4 - F4+A4+D5 - E4+G4 - D5+D6 - D4+F4 - D4+G4 - C#4+E4 - D5+D6 - F4+A4 - F4+A4+D5 - E4+G4 - D5+D6 - D4+F4 - D4+G4 - C#4+E4 - D5+D6 A5 C#5+C#6 - D5+D6 A5 C5+C6 - D5+D6 A5 C5+C6 - D5+D6 A5 C5+C6 - D5+D6 A5 C#5+C#6 - D5+D6 A5 C5+C6 - D5+D6 E5 C5+C6 E5 D5+D6 E5 D5+D6 C5+C6 A5+A6 D6 A5 D6 E5+E6 D6 A5 D6 E5+C6 A5 D5 A5 F5+D6 A5 D5 A5 D6+F6+A6+D7:8 A3+D4+F4 - - - A3+D4+F4 - A3+D4+F4 - A3+D4+F4:16'},
+ {id:'rain',name:'추억',by:'',rps:6.33,full:true,
+  acc:'E5/3+D3/8+A3/8 - - D5/2 - G5/3 - - E5/4+G3/8+D4/8 - - - D5/2 - C5/2 - B4/3+A3/8+E4/8 - - C5/2 - B4/3 - - G4/4+G3/8+B3/8+D4/8 - - - - G4 A4 B4 E5/3+F3/8+C4/8 - - D5/2 - G5/3 - - E5/4+E3/8+G#3/8+B3/8 - - - G5/2 - A5/2 - A5/3+A3/8+E4/8 - - G5/3 - - E5/2 - D5/4+G3/4 - - - C5/4+C3/4 - - - E5/3+F3/8+C4/8 - - D5/2 - G5/3 - - E5/4+G3/8+D4/8 - - - D5/2 - C5/2 - B4/3+A3/8+E4/8 - - C5/2 - B4/3 - - E4/6+G3/8+D4/8 - - - - - E4/2 - F4/4+F3/16+C4/16 - - - A4/2 - E5/2 - D5/8 - - - - - - - A4/8+C5/8+D3/8+A3/8 - - - - - - - G#4/8+B4/8+D5/8+E3/8+B3/8 - - - - - - - A4/3+A2/2 E3/2 A3/2 B3 C4 G4 B3 C4 A2/2 E3/2 A3/2 B3 C4 G4 C4 B3 A2/2 E3/2 A3/2 B3 C4 G4 B3 C4/9 A2/8 - - - - - - - E5/3+D3/2 - A3/2 D5/2 D4/4 G5/3 - - E5/3+G2/2 - D3/2 D5/2 G3/4 G5/3 - - B4/3+A2/2 - E3/2 C5/3 A3/4 - B4/2 - G4/4+G2/2 - D3/2 - E4/4+G3/4 - - - E5/3+F2/2 - C3/2 D5/2 F3/4 G5/3 - - E5/4+E2/2 - B2/2 - B5/2+E3/4 - C6/2 - B5/3+A2/2 - E3/2 A5/3 A3/4 - E5/10 - G2/4+D3/4 - - - C2/4+G2/4 - - - E5/3+F2/2 - C3/2 D5/2 F3/4 G5/3 - - E5/3+G2/2 - D3/2 D5/2 G3/4 G5/3 - - B4/3+A2/2 - E3/2 C5/2 A3/4 B4/3 - - G4/6+G2/2 - D3/2 - G3/4 - E4/2 - A4/3+F2/2 - C3/2 E5/5 F3/4 - - - C5/4+E2/8+B2/8 - - - D5/2 - E5/2 - B4/4+A2/2 - E3/2 - G4/3+A3/8 - - A4 B4/8 - - - A1/4 - - - A4/2+F2/3 - E5+A2/3 E5/5 D3/3 - A2/3 - A4/2+G2/3 - E5+B2/3 C5/5 E3/3 - B2/3 - G5/3+A2/3 - E3/3 D5/2 A3/3 E5/2 E3/3 D5/2 A2/3 A4 C5/4+E3/3 - A3/3 - D5/2+E3/3 - A4/3+F2/3 - A2/3 E5/2 D3/3 A4 E5/2+A2/3 - B4/3+G2/3 - B2/3 E5/2 E3/3 F5/3 B2/3 - C5/12+C2/3 - G2/3 - C3/3 - G2/3 - C2/3 - G2/3 - D4/2+C3/3 - G4/2+G2/3 - A4/3+F2/3 - A2/3 E5 G4+D3/3 A4 E5/2+A2/3 - B4/3+G2/3 - B2/3 E5/3 E3/3 - D5/2+B2/3 - E5/4+A2/3 - E3/3 - B5/2+A3/3 - C6/2+E3/3 - B5/3+E2/3 - B2/3 G5/2 E3/3 E5/3 B2/3 - C5/4+D3/8+F#3/8+C4/8 - - - A4/2 - C5/2 - C5/3+D3/8+F3/8+C4/8 - - D5/3 - - E5/2 - B4/8+A2/4+E3/4 - - - A2/4+E3/4 - - - A#4/8+A2/4+E3/4 - - - E2/4 - - - A4/3+D3/2 - A3/2 E5/3 D4/4 - D5/2 - G5/4+G2/2 - D3/2 - D5/2+G3/4 - C5/2 - D5/2+C3/2 - C5/2+G3/2 - D5/2+C4/4 - E5/2 - G4/4+A2/2 - E3/2 - A3/4 G4 C5 G5 F4/3+D3/2 - A3/2 A4/2 D4/4 E5/3 - - D5/4+E3/2 - B3/2 - B5/4+E4/4 - - - G5/4+A2/2 - E3/2 - E5/4+A3/4 - - - D5/4+G2/4+D3/4 - - - E5/4+F#2/4+C3/4 - - - E5/4+F2/2 - C3/2 - F3/4 A4 B4 C5 D5/4+E2/4+B2/4 - - - F#5+E2/4+G#2/4 G#5 A5 B5 C6/4+A2/2 - E3/2 - B5/2+A3/4 - A5/2 - B5/4+G2/2 - E3/2 - G5/2+G3/4 - G5/2 - A5/4+F2/2 - C3/2 - D5/2+F3/4 - C5/2 - C5/4+D2/2 - A2/2 - D5/3+D3/4 - - E5 - - - - E4/4+E2/3+B2/3 - E2/3+B2/3 - F#4/4+E2/3+B2/3 - E2/3+B2/3 - G#4/4+E2/3+B2/3 - E2/3+B2/3 - A4/3+D2/3 - A2/3 E5/2 D3/3 D5/3 A2/3 - A4/3+G2/3 - D3/3 E5/2 G3/3 D5/3 D3/3 - B4/3+A2/2 - E3/2 C5/2 A3/2 B4 G4/4+E3/2 - A2/4 - C4/2 - E4/4+G2/4+D3/4 - - - A4/3+F2/3 - A2/3 E5/2 D3/3 D5/3 A2/3 - G#5/4+E2/3 - B2/3 - E5+E3/3 B5@0.33 C6@0.67+B2/3 - B5/3+A2/2 - E3/2 G5/3 A3/2 - E5/2+E3/2 - D5/4+G2/4+D3/4 - - - C5/4+F#2/4+C3/4 - - - A4/3+F2/3 - C3/3 E5/2 F3/3 D5/3 C3/3 - A4/3+G2/3 - D3/3 G5/2 G3/3 F5/3 D3/3 - E5/3+A2/3 - E3/3 A5/3 A3/3 - C6/2+E3/3 - B5/4+G2/3 - D3/3 - G5/4+G3/3 - D3/3 - A5/4+F2/3 - C3/3 - E5/2+F3/3 - D5/2+C3/3 - C5/4+G2/3 - D3/3 - B4/4+G3/3 - D3/3 - A4/4+D3/8+A3/8 - - - A4 C5@0.33 D5@0.67 - E5/8+B2/4 - - - E2/4 - - - A4/3+F2/3 - C3/3 E5/2 F3/3 D5/3 C3/3 - A4/3+G2/3 - D3/3 E5/2 G3/3 D5/3 D3/3 - B4/3+A2/3 - E3/3 C5/3 A3/3 - C5+E3/3 B4/2 G2/3 A4/3 D3/3 - G4/2+G3/3 - G4/2+D3/3 - A4/3+F2/3 - C3/3 E5/2 F3/3 D5/3 C3/3 - G#5/4+E2/3 - B2/3 - E3/3 E5 B5+B2/3 C6 B5/3+A2/2 - E3/2 G5/3 A3/2 - E5+E3/2 C5 D5/4+G2/4+D3/4 - - - E5/4+C3/4+G3/4 - - - E5/3+F2/3 - C3/3 D5/2 F3/3 C5/3 C3/3 - B4/4+E2/3 - B2/3 - C5+E3/3 C6@0.33 B5@0.67+B2/3 - B5/3+A2/3 - E3/3 G5/3 A3/3 - E5/2+E3/3 - A4/8+D3/3 - A3/3 - D4/3 - A3/3 - A4/3+D3/8+A3/8 - - C5/2 - D5/2 - E5/5 E3/8+B3/8 - - - B4 C5@0.33 D5@0.67 - B4/3+A2/8+E3/8 - - C5/2 - B4/3 - - A#4/8+A2/8+E3/8 - - - - - - - F4/10+D2/2 - A2/2 - D3/2 - A2/2 - D2/8 - A4/2 - C5/2 - D5/2 - E5/4 - - - A4/4+E2/12+B2/12 - - - G#4/4 - - - B4/2 - C5/2 - B4/3+A2/3 - E3/3 A4/13 A3/3 - E3/3 - A2/3 - E3/3 - A3/3 - E3/3 - A4/3+A#2/3 - F3/3 F4/13 A#3/3 - F3/3 - A#2/3 - F3/3 - A#3/3 - F3/3 - B4/3+A2/3 - E3/3 A4/3 A3/3 - B4/2+E3/3 - C5/3+A2/3 - E3/3 E5/3 A3/3 - G5/2+E3/3 - C6/3+A#2/3 - F3/3 A5/9 A#3/3 - F3/3 - A#2/3 - F3/3 - C6/2+A#3/3 - E6/2+F3/3 - A5/16+C6/16+A2/16+E3/16 - - - - - - - - - - - - - - -',
+  seq:'E5 - - D5 - G5 - - E5 - - - D5 - C5 - B4 - - C5 - B4 - - G4 - - - - G4 A4 B4 E5 - - D5 - G5 - - E5 - - - G5 - A5 - A5 - - G5 - - E5 - D5 - - - C5 - - - E5 - - D5 - G5 - - E5 - - - D5 - C5 - B4 - - C5 - B4 - - E4 - - - - - E4 - F4 - - - A4 - E5 - D5:8 A4+C5:8 G#4+B4+D5:8 A4 - - B3 C4 G4 B3 C4 - - - B3 C4 G4 C4 B3 A2 E3 A3 B3 C4 G4 B3 C4:9 E5 - A3 D5 D4 G5 - - E5 - D3 D5 G3 G5 - - B4 - E3 C5 A3 - B4 - G4 - D3 - E4 - - - E5 - C3 D5 F3 G5 - - E5 - B2 - B5 - C6 - B5 - E3 A5 A3 - E5:10 E5 - C3 D5 F3 G5 - - E5 - D3 D5 G3 G5 - - B4 - E3 C5 A3 B4 - - G4 - D3 - G3 - E4 - A4 - C3 E5 F3 - - - C5 - - - D5 - E5 - B4 - E3 - G4 - - A4 B4:8 A4 - E5 E5 D3 - A2 - A4 - E5 C5 E3 - B2 - G5 - E3 D5 A3 E5 E3 D5 A2 A4 C5 - A3 - D5 - A4 - A2 E5 D3 A4 E5 - B4 - B2 E5 E3 F5 B2 - C5:12 D4 - G4 - A4 - A2 E5 G4 A4 E5 - B4 - B2 E5 E3 - D5 - E5 - E3 - B5 - C6 - B5 - B2 G5 E3 E5 B2 - C5 - - - A4 - C5 - C5 - - D5 - - E5 - B4:8 A#4:8 A4 - A3 E5 D4 - D5 - G5 - D3 - D5 - C5 - D5 - C5 - D5 - E5 - G4 - E3 - A3 G4 C5 G5 F4 - A3 A4 D4 E5 - - D5 - B3 - B5 - - - G5 - E3 - E5 - - - D5 - - - E5 - - - E5 - C3 - F3 A4 B4 C5 D5 - - - F#5 G#5 A5 B5 C6 - E3 - B5 - A5 - B5 - E3 - G5 - G5 - A5 - C3 - D5 - C5 - C5 - A2 - D5 - - E5 - - - - E4 - E2+B2 - F#4 - E2+B2 - G#4 - E2+B2 - A4 - A2 E5 D3 D5 A2 - A4 - D3 E5 G3 D5 D3 - B4 - E3 C5 A3 B4 G4 - A2 - C4 - E4 - - - A4 - A2 E5 D3 D5 A2 - G#5 - B2 - E5 - B2 - B5 - E3 G5 A3 - E5 - D5 - - - C5 - - - A4 - C3 E5 F3 D5 C3 - A4 - D3 G5 G3 F5 D3 - E5 - E3 A5 A3 - C6 - B5 - D3 - G5 - D3 - A5 - C3 - E5 - D5 - C5 - D3 - B4 - D3 - A4 - - - A4 - - - E5:8 A4 - C3 E5 F3 D5 C3 - A4 - D3 E5 G3 D5 D3 - B4 - E3 C5 A3 - C5 B4 G2 A4 D3 - G4 - G4 - A4 - C3 E5 F3 D5 C3 - G#5 - B2 - E3 E5 B5 C6 B5 - E3 G5 A3 - E5 C5 D5 - - - E5 - - - E5 - C3 D5 F3 C5 C3 - B4 - B2 - C5 - B2 - B5 - E3 G5 A3 - E5 - A4:8 A4 - - C5 - D5 - E5 E3 - - - B4 - - - B4 - - C5 - B4 - - A#4:8 F4:10 A4 - C5 - D5 - E5 - - - A4 - - - G#4 - - - B4 - C5 - B4 - E3 A4:13 A4 - F3 F4:13 B4 - E3 A4 A3 - B4 - C5 - E3 E5 A3 - G5 - C6 - F3 A5:9 C6 - E6 - A5+C6:16'},
+ {id:'race',name:'레이싱 배틀',by:'',rps:8.8,full:true,
+  acc:'B3/2+D4/2+G4/2+G1/2+G2/2 - B3/2+D4/2+G4/2+G1/2+G2/2 - G4 D4 G4/2 - E4/4+G4/4+C5/4+C2/2+C3/2 - - - D4/2+G4/2+B4/2+B1/2+B2/2 - G4/2+G1/2+G2/2 - - - D4+F#4+A4+D2+D3 D4+F#4+A4+D2+D3 D4/4+F#4/4+A4/4+D2/4+D3/4 - - - D4+F#4+A4+D2+D3 D4+F#4+A4+D2+D3 D4/2+F#4/2+A4/2+D2/2+D3/2 - - - G4 A4 B3/2+D4/2+G4/2+G1/2+G2/2 - B3/2+D4/2+G4/2+G1/2+G2/2 - B4 A4 B4/2 - E4/4+G4/4+C5/4+C2/2+C3/2 - - - D4/2+G4/2+B4/2+B1/2+B2/2 - G4/2+G1/2+G2/2 - - - D4+F#4+A4+D2+D3 D4+F#4+A4+D2+D3 D4/4+F#4/4+A4/4+D2/4+D3/4 - - - D4+F#4+A4+D2+D3 D4+F#4+A4+D2+D3 D4/2+F#4/2+A4/2+D2/2+D3/2 - - - - - B4/2+E5/2+G5/2+E2/2+E3/2 - B4/2+E5/2+G5/2+E2/2+E3/2 - E5 F#5 G5/2 - B4/4+D5/4+F#5/4+D2/2+D3/2 - - - F#4/4+B4/4+D5/4+D2/2+D3/2 - - - E4/4+A4/4+C#5/4+C#2/6+C#3/6 - - - C#4/4+E4/4+A4/4 - A2/2 - A3/2+C#4/2+E4/2+A1/2+C#3/2 - A3/4+C#4/4+E4/4+A1/6+C#3/6 - - - E4 F#4 C4/3+E4/3+G4/3+A1/6+A2/6 - - C4+E4+G4 E4/6+G4/6+C5/6 - E2/2 - A1/6+A2/6 - B4/2 - A4/2 - G4/2+E2/2 - A3/4+D4/4+F#4/4+D2/2 - A2/2 - A3/4+D4/4+F#4/4+D2/2 - A2/2 - A3/4+D4/4+F#4/4+D2/2 - A2/2 - D4/4+F#4/4+A4/4+D2/2 - A2/2 - D4/2+G4/2+B4/2+G1/2 - D4/2+G4/2+B4/2+G2/2 - D4/2+G4/2+B4/2+G1/2 - D4/4+G4/4+B4/4+G2/2 - F#1/2 - D4/6+F#4/6+A4/6+D2/2 - F#1/2 - D2/2 - B3/2+E4/2+G4/2+E2/2 - B3/2+E4/2+G4/2+E3/2 - B3/2+E4/2+G4/2+E2/2 - B3/4+E4/4+G4/4+E3/2 - D2/2 - B3/6+D4/6+F#4/6+D3/2 - D2/2 - D3/2 - G3/2+C4/2+E4/2+C2/2 - G3/2+C4/2+E4/2+C3/2 - C4/4+E4/4+G4/4+C2/2 - C3/2 - G3/2+B3/2+D4/2+B1/2 - G3/2+B3/2+D4/2+B2/2 - B3/4+D4/4+G4/4+B1/2 - B2/2 - C4/2+E4/2+B4/2+A1/2 - B4/2+E2/2 - A4/2+A1/2 - G4/2+E2/2 - D4/4+F#4/4+A4/4+D2/2 - A2/2 - A3/4+D4/4+D2/2 - A2/2 - D4/2+G4/2+B4/2+G1/2 - D4/2+G4/2+B4/2+G2/2 - D4/2+G4/2+B4/2+G1/2 - D4/4+G4/4+B4/4+G2/2 - F#1/2 - D4/6+F#4/6+A4/6+D2/2 - F#1/2 - D2/2 - B3/2+E4/2+G4/2+E2/2 - B3/2+E4/2+G4/2+E3/2 - B3/2+E4/2+G4/2+E2/2 - B3/4+E4/4+G4/4+E3/2 - D2/2 - B3/6+D4/6+F#4/6+D3/2 - D2/2 - D3/2 - G3/2+C4/2+E4/2+C2/2 - G3/2+C4/2+E4/2+C3/2 - C4/4+E4/4+G4/4+C2/2 - C3/2 - G3/2+B3/2+D4/2+B1/2 - G3/2+B3/2+D4/2+B2/2 - B3/4+D4/4+G4/4+B1/2 - B2/2 - C4/2+E4/2+B4/2+A1/2 - B4/2+E2/2 - A4+A1/2 G4 F#4/2+D3/2 - G4/2+G1/2 - B4/2+G2/2 - G5/2+G1/2 - F#5/2+G2/2 - G4/8+C5/8+E5/8+C2/2 - C3/2 - C2/2 - C3/2 - G4/3+C5/3+E5/3+C2/2 - C3/2 C5/3+E5/3+G5/3 C2/2 - E5/2+G5/2+C6/2+C3/2 - G4/6+B4/6+D5/6+B1/2 - B2/2 - B1/2 - B4+B2/2 C5 G4/8+B4/8+D5/8+E2/2 - E3/2 - E2/2 - E3/2 - E4/6+A4/6+C5/6+A1/2 - A2/2 - A1/2 - B4+A2/2 C5 D4/4+F#4/4+A4/4+D2/2 - D3/2 - F#4/4+A4/4+E5/4+D2/2 - D3/2 - G4/6+B4/6+D5/6+G1/2 - G2/2 - G1/2 - E4+G2/2 F#4 G4/2+G1/2 - A4/2+G2/2 - B4/2+G1/2 - D5/2+G2/2 - G4/8+C5/8+E5/8+C2/2 - C3/2 - C2/2 - C3/2 - G4/3+C5/3+E5/3+C2/2 - C3/2 C5/3+E5/3+G5/3 C2/2 - E5/2+G5/2+C6/2+C3/2 - G4/4+B4/4+D5/4+B1/2 - B2/2 - B4/2+B1/2 - C5/2+B2/2 - G#4/4+B4/4+E5/4+E2/2 - E3/2 - E4/4+G4/4+B4/4+E2/2 - E3/2 - E4/6+A4/6+C5/6+A1/2 - A2/2 - A1/2 - B4+A2/2 C5 A4/2+C5/2+E5/2+A1/2 - D5/2+A2/2 - C5/2+A1/2 - B4/2+A2/2 - D4/4+F#4/4+A4/4+D2/2 - D3/2 - A3/4+D4/4+F#4/4+D2/2 - D3/2 - D4/4+G4/4+B4/4+D2/2 - D3/2 - D4/4+F#4/4+A4/4+D2/2 - D3/2 - D4/4+G4/4+B4/4+G1/2 - G2/2 - G4/4+B4/4+D5/4+G1/2 - G2/2 - A3/3+D4/3+F#4/3+G1/2 - G2/2 B3/3+D4/3+G4/3 G1/2 - D4/2+F#4/2+A4/2+G2/2 - B3/2+E4/2+G4/2+E2/2 - F#4/2+E3/2 - G4/2+E2/2 - B4/2+E3/2 - G4/4+B4/4+E5/4+F#2/2 - D3/2 - G4/4+B4/4+D5/4+G2/2 - E3/2 - E4/4+G4/4+C5/4+C2/2 - C3/2 - G4/2+C5/2+E5/2+C2/2 - F#5/2+C3/2 - B4/4+D5/4+G5/4+B1/2 - B2/2 - G4/4+B4/4+D5/4+B1/2 - B2/2 - C4/2+E4/2+B4/2+A1/2 - B4/2+A2/2 - A4/2+A1/2 - G4/2+A2/2 - D4/4+F#4/4+A4/4+D2/2 - D3/2 - A3/4+D4/4+D2/2 - D3/2 - D4/4+G4/4+B4/4+G1/2 - G2/2 - G4/4+B4/4+D5/4+G1/2 - G2/2 - A3/3+D4/3+F#4/3+G1/2 - G2/2 B3/3+D4/3+G4/3 G1/2 - D4/2+F#4/2+A4/2+G2/2 - B3/2+E4/2+G4/2+E2/2 - F#4/2+E3/2 - G4/2+E2/2 - B4/2+E3/2 - G4/4+B4/4+E5/4+F#2/2 - D3/2 - G4/4+B4/4+D5/4+G2/2 - E3/2 - E4/4+G4/4+C5/4+C2/2 - C3/2 - C5/2+E5/2+G5/2+C2/2 - F#5/2+C3/2 - B4/2+D5/2+G5/2+B1/2 - D5/2+B2/2 - C5/2+B1/2 - B4/2+B2/2 - C4/2+E4/2+B4/2+A1/2 - B4/2+A2/2 - A4/2+D2/2 - A4/2+D3/2 - B3/4+D4/4+G4/4+G1/2 - G2/2 - B3/4+D4/4+G1/2 - G2/2 - D4/4+G4/4+B4/4+G1/2 - G2/2 - G4/4+B4/4+D5/4+G1/2 - G2/2 - A3/3+D4/3+F#4/3+G1/2 - G2/2 B3/3+D4/3+G4/3 G1/2 - D4/2+F#4/2+A4/2+G2/2 - B3/2+E4/2+G4/2+E2/2 - F#4/2+E3/2 - G4/2+E2/2 - B4/2+E3/2 - G4/4+B4/4+E5/4+F#2/2 - D3/2 - G4/4+B4/4+D5/4+G2/2 - E3/2 - E4/4+G4/4+C5/4+C2/2 - C3/2 - G4/2+C5/2+E5/2+C2/2 - F#5/2+C3/2 - B4/4+D5/4+G5/4+B1/2 - B2/2 - G4/4+B4/4+D5/4+B1/2 - B2/2 - C4/2+E4/2+B4/2+A1/2 - B4/2+A2/2 - A4/2+A1/2 - G4/2+A2/2 - D4/4+F#4/4+A4/4+D2/2 - D3/2 - A3/4+D4/4+D2/2 - D3/2 - D4/4+G4/4+B4/4+G1/2 - G2/2 - G4/4+B4/4+D5/4+G1/2 - G2/2 - A3/3+D4/3+F#4/3+G1/2 - G2/2 B3/3+D4/3+G4/3 G1/2 - D4/2+F#4/2+A4/2+G2/2 - B3/2+E4/2+G4/2+E2/2 - F#4/2+E3/2 - G4/2+E2/2 - B4/2+E3/2 - G4/4+B4/4+E5/4+F#2/2 - D3/2 - G4/4+B4/4+D5/4+G2/2 - E3/2 - E4/4+G4/4+C5/4+C2/2 - C3/2 - C5/2+E5/2+G5/2+C2/2 - F#5/2+C3/2 - B4/2+D5/2+G5/2+B1/2 - D5/2+B2/2 - C5/2+B1/2 - B4/2+B2/2 - C4/2+E4/2+B4/2+A1/2 - B4/2+A2/2 - A4/2+D2/2 - A4/2+D3/2 - B3/4+D4/4+G4/4+G1/2 - G2/2 - B3/4+D4/4+G1/2 - G2/2 - G4/4+B4/4+D5/4+G1/2 - G2/2 - B3/4+D4/4+G4/4+G1/2 - G2/2 - E4/4+G4/4+C5/4+G1/2 - G2/2 - B4/2+G1/2 - A4/2+G2/2 - D4/4+G4/4+B4/4+G1/2 - G2/2 - G4/2+G1/2 - A4+G2/2 B4 E4/2+G4/2+C5/2+G1/2 - D4/2+G4/2+B4/2+G2/2 - D4/4+F#4/4+A4/4+G1/2 - G2/2 - G4/4+B4/4+D5/4+G1/2 - G2/2 - B3/4+D4/4+G4/4+G1/2 - G2/2 - E4/4+G4/4+C5/4+G1/2 - G2/2 - B4/2+G1/2 - A4/2+G2/2 - D4/4+G4/4+B4/4+G1/2 - G2/2 - G4/2+G1/2 - A4+G2/2 B4 A4/2+F#1/2 - G4/2+D2/2 - F#4/2+F#1/2 - G4/2+D2/2 - G4/4+B4/4+D5/4+E1/2 - E2/2 - B4/4+D5/4+G5/4+E1/2 - E2/2 - B4/4+D5/4+G5/4+D2/2 - D3/2 - F#5/2+D2/2 - D5/2+D3/2 - E4/4+G4/4+C5/4+C2/2 - C3/2 - G4/2+C2/2 - A4/2+C3/2 - D4/4+G4/4+B4/4+B1/2 - B2/2 - G4/4+B4/4+D5/4+B1/2 - B2/2 - E4/2+A4/2+C5/2+A1/2 - B4/2+A2/2 - C5/2+A1/2 - B4/2+A2/2 - A3/6+C4/6+E4/6+A1/2 - A2/2 - A1/2 - F#4+A2/2 G4 D4/4+F#4/4+A4/4+D1/2 - D2/2 - D4/4+G4/4+B4/4+D1/2 - D2/2 - E4/4+G4/4+C5/4+D1/2 - D2/2 - F#4/4+A4/4+D5/4+D1/2 - D2/2 - B4/16+D5/16+G5/16+G1/16+G2/16 - - - - - - - - - - - - - - -',
+  seq:'B3+D4+G4 - B3+D4+G4 - G4 D4 G4 - E4+G4+C5 - - - D4+G4+B4 - G4 - - - D4+F#4+A4 D4+F#4+A4 D4+F#4+A4 - - - D4+F#4+A4 D4+F#4+A4 D4+F#4+A4 - - - G4 A4 B3+D4+G4 - B3+D4+G4 - B4 A4 B4 - E4+G4+C5 - - - D4+G4+B4 - G4 - - - D4+F#4+A4 D4+F#4+A4 D4+F#4+A4 - - - D4+F#4+A4 D4+F#4+A4 D4+F#4+A4 - - - - - B4+E5+G5 - B4+E5+G5 - E5 F#5 G5 - B4+D5+F#5 - - - F#4+B4+D5 - - - E4+A4+C#5 - - - C#4+E4+A4 - - - A3+C#4+E4 - A3+C#4+E4 - - - E4 F#4 C4+E4+G4 - - C4+E4+G4 E4+G4+C5 - - - - - B4 - A4 - G4 - A3+D4+F#4 - A2 - A3+D4+F#4 - A2 - A3+D4+F#4 - A2 - D4+F#4+A4 - A2 - D4+G4+B4 - D4+G4+B4 - D4+G4+B4 - D4+G4+B4 - F#1 - D4+F#4+A4 - F#1 - D2 - B3+E4+G4 - B3+E4+G4 - B3+E4+G4 - B3+E4+G4 - D2 - B3+D4+F#4 - D2 - D3 - G3+C4+E4 - G3+C4+E4 - C4+E4+G4 - - - G3+B3+D4 - G3+B3+D4 - B3+D4+G4 - - - C4+E4+B4 - B4 - A4 - G4 - D4+F#4+A4 - - - A3+D4 - - - D4+G4+B4 - D4+G4+B4 - D4+G4+B4 - D4+G4+B4 - F#1 - D4+F#4+A4 - F#1 - D2 - B3+E4+G4 - B3+E4+G4 - B3+E4+G4 - B3+E4+G4 - D2 - B3+D4+F#4 - D2 - D3 - G3+C4+E4 - G3+C4+E4 - C4+E4+G4 - - - G3+B3+D4 - G3+B3+D4 - B3+D4+G4 - - - C4+E4+B4 - B4 - A4 G4 F#4 - G4 - B4 - G5 - F#5 - G4+C5+E5:8 G4+C5+E5 - C3 C5+E5+G5 C2 - E5+G5+C6 - G4+B4+D5 - B2 - B1 - B4 C5 G4+B4+D5:8 E4+A4+C5 - A2 - A1 - B4 C5 D4+F#4+A4 - D3 - F#4+A4+E5 - D3 - G4+B4+D5 - - - - - E4 F#4 G4 - A4 - B4 - D5 - G4+C5+E5:8 G4+C5+E5 - C3 C5+E5+G5 C2 - E5+G5+C6 - G4+B4+D5 - B2 - B4 - C5 - G#4+B4+E5 - E3 - E4+G4+B4 - E3 - E4+A4+C5 - - - - - B4 C5 A4+C5+E5 - D5 - C5 - B4 - D4+F#4+A4 - D3 - A3+D4+F#4 - D3 - D4+G4+B4 - D3 - D4+F#4+A4 - D3 - D4+G4+B4 - G2 - G4+B4+D5 - G2 - A3+D4+F#4 - G2 B3+D4+G4 G1 - D4+F#4+A4 - B3+E4+G4 - F#4 - G4 - B4 - G4+B4+E5 - - - G4+B4+D5 - - - E4+G4+C5 - C3 - G4+C5+E5 - F#5 - B4+D5+G5 - B2 - G4+B4+D5 - B2 - C4+E4+B4 - B4 - A4 - G4 - D4+F#4+A4 - - - A3+D4 - - - D4+G4+B4 - G2 - G4+B4+D5 - G2 - A3+D4+F#4 - G2 B3+D4+G4 G1 - D4+F#4+A4 - B3+E4+G4 - F#4 - G4 - B4 - G4+B4+E5 - - - G4+B4+D5 - - - E4+G4+C5 - - - C5+E5+G5 - F#5 - B4+D5+G5 - D5 - C5 - B4 - C4+E4+B4 - B4 - A4 - A4 - B3+D4+G4 - - - B3+D4 - - - D4+G4+B4 - G2 - G4+B4+D5 - G2 - A3+D4+F#4 - G2 B3+D4+G4 G1 - D4+F#4+A4 - B3+E4+G4 - F#4 - G4 - B4 - G4+B4+E5 - - - G4+B4+D5 - - - E4+G4+C5 - C3 - G4+C5+E5 - F#5 - B4+D5+G5 - B2 - G4+B4+D5 - B2 - C4+E4+B4 - B4 - A4 - G4 - D4+F#4+A4 - - - A3+D4 - - - D4+G4+B4 - G2 - G4+B4+D5 - G2 - A3+D4+F#4 - G2 B3+D4+G4 G1 - D4+F#4+A4 - B3+E4+G4 - F#4 - G4 - B4 - G4+B4+E5 - - - G4+B4+D5 - - - E4+G4+C5 - - - C5+E5+G5 - F#5 - B4+D5+G5 - D5 - C5 - B4 - C4+E4+B4 - B4 - A4 - A4 - B3+D4+G4 - - - B3+D4 - - - G4+B4+D5 - G2 - B3+D4+G4 - G2 - E4+G4+C5 - G2 - B4 - A4 - D4+G4+B4 - - - G4 - A4 B4 E4+G4+C5 - D4+G4+B4 - D4+F#4+A4 - - - G4+B4+D5 - G2 - B3+D4+G4 - G2 - E4+G4+C5 - G2 - B4 - A4 - D4+G4+B4 - - - G4 - A4 B4 A4 - G4 - F#4 - G4 - G4+B4+D5 - E2 - B4+D5+G5 - E2 - B4+D5+G5 - D3 - F#5 - D5 - E4+G4+C5 - C3 - G4 - A4 - D4+G4+B4 - B2 - G4+B4+D5 - B2 - E4+A4+C5 - B4 - C5 - B4 - A3+C4+E4 - - - - - F#4 G4 D4+F#4+A4 - D2 - D4+G4+B4 - D2 - E4+G4+C5 - D2 - F#4+A4+D5 - D2 - B4+D5+G5:16'},
+ {id:'song2',name:'Cascade',by:'',rps:8.67,
+  acc:'- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - E2+E3:32 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - B2+B3:12 - - - - - - - - - - - E2+E3:4 - - - B2+B3:8 - - - - - - - D3+D4:8 - - - - - - - E1+E2:3 - - E2 - - E2+B2+E3:3 - - E2:3 - - E2:4 - - - E1+E2:3 - - E2 - - E2+B2+E3:3 - - E2:3 - - E2:4 - - - F#1+F#2:3 - - F#2 - - F#2+D3+E3:3 - - F#2:3 - - F#2:4 - - - F#1+F#2:3 - - F#2 - - F#2+D3+E3:3 - - F#2:3 - - F#2:4 - - - G1+G2:3 - - G2 - - G2+D3+G3:3 - - G2:3 - - G2:4 - - - G1+G2:3 - - G2 - - G2+D3+G3:3 - - G2:3 - - G2:4 - - - A1+A2:3 - - A2 - - A2+E3+A3:3 - - A2:3 - - A2:4 - - - A1+A2:3 - - A2:3 - - A1+A2:2 - B0+B1:4 - - - B0+B1:4 - - - E1+E2:3 - - E2 - - E2:2 - - - E2:2 - B2+E3:4 - - - D#1+D#2:3 - - D#2 B2+D#3:2 - D#2:2 - - - D#2:2 - B2+D#3:4 - - - D1+D2:3 - - D2 B2:2 - D2:2 - - - D2:2 - B2+D3:4 - - - C#1+C#2:3 - - C#2 B2:2 - C#2:2 - - - C#2:2 - B2:2 - C#2:2 - A1+A2:3 - - A1 A2:2 - A1:2 - - - A2:2 - C3+E3+G3:4 - - - B1+B2:3 - - B1 D3+F#3+A3:2 - B1:2 - - - - - B1+B2:4 - - - C2+C3:3 - - C2 E3+G3+C4:2 - C2:2 - - - C2:2 - D3+G3:4 - - - D2+D3:3 - - D2 A2+D3:2 - D2:2 - D1+D2:2 - D1+D2:2 - D1+D2:2 - D1+D2:2 - E1+E2:3 - - E3 G3+B3:2 - E3:2 - - - E3:2 - G3+B3+E4:4 - - - D#1+D#2:3 - - D#3 F#3+B3:2 - D#3:2 - F#3+A3+C#4:4 - - - E3+G3+B3:4 - - - D1+D2:3 - - D3 F#3+A3:2 - D3:2 - - - D3:2 - F#3+A3+D4:4 - - - C#1+C#2:3 - - C#3 E3+G3+B3:2 - C#3:2 - - - C#3:2 - E3+G3+B3:4 - - - A1+A2:3 - - A2 C3+E3+A3:2 - A2:2 - - - A2:2 - C3+E3+A3:2 - A2:2 - B1+B2:3 - - B2 D3+G3:2 - B2:2 - - - B2:2 - D3+G3:2 - B2:2 - C2+C3:3 - - C3 E3+G3+C4:2 - C3:2 - - - C3:2 - E3+G3+C4:2 - C3:2 - D2+D3:3 - - D3 G3+B3+D4:2 - D3:2 - - - D3:2 - G3+B3+D4:2 - D3:2 - E3:32 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - E2+E3:6 - - - - - E1+E2:6 - - - - - E2+E3:4 - - - E2+E3:6 - - - - - E1+E2:6 - - - - - E2+E3:4 - - - F#2+B2+E3:6 - - - - - F#1+F#2:6 - - - - - F#2+F#3:4 - - - F#2+B2+E3:6 - - - - - F#1+F#2:6 - - - - - F#2+F#3:4 - - - G2+D3+G3:6 - - - - - G1+G2:6 - - - - - G2+G3:4 - - - G2+D3+G3:6 - - - - - G1+G2:6 - - - - - G2+G3:4 - - - A2+E3+A3:6 - - - - - A1+A2:6 - - - - - A2+A3:4 - - - A2+E3+A3:6 - - - - - A1+A2:3 - - A1+A2:3 - - A1+A2:4 - - - E1+E2:3 - - E2 B2+E3:4 - - - B3+B4:4 - - - D4+D5:4 - - - - - - E3:3 - - E2+E3:6 - - - - - E1+E2:4 - - - F#1+F#2:3 - - F#2 D3+F#3:4 - - - B3+B4:4 - - - D4+D5:4 - - - - - - F#3:3 - - F#2+F#3:6 - - - - - F#1+F#2:4 - - - G1+G2:3 - - G2 D3+G3+B3:4 - - - B3+B4:4 - - - D4+D5:4 - - - - - - G3:3 - - G2+G3:6 - - - - - G1+G2:4 - - - A1+A2:3 - - A2 E3+A3:4 - - - B3+B4:4 - - - D4+D5:4 - - - G#3+B3:4 - - - A1+A2:4 - - - A#3+C#4:4 - - - A1+A2:4 - - - E2+E3:3 - - E2+E3:3 - - E1+E2:3 - - E1+E2:3 - - E2+E3:4 - - - E2+E3:3 - - E2+E3:3 - - E1+E2:3 - - E1+E2:3 - - E2+E3:4 - - - F#2+B2+E3:3 - - F#2+B2+E3:3 - - F#1+F#2:3 - - F#1+F#2:3 - - F#2+F#3:4 - - - F#2+B2+E3:3 - - F#2+B2+E3:3 - - F#1+F#2:3 - - F#1+F#2:3 - - F#2+F#3:4 - - - G2+D3+G3:3 - - G2+D3+G3:3 - - G1+G2:3 - - G1+G2:3 - - G2+G3:4 - - - G2+D3+G3:3 - - G2+D3+G3:3 - - G1+G2:3 - - G1+G2:3 - - G2+G3:4 - - - A2+E3+A3:3 - - A2+E3+A3:3 - - A1+A2:3 - - A1+A2:3 - - A2+A3:4 - - - A2+E3+A3:3 - - A2+E3+A3:3 - - A1+A2:3 - - A1+A2:3 - - A0+A1:4 - - - E1+E2:3 - - E3 G3+B3:2 - E3:2 - - - E3:2 - G3+B3+E4:4 - - - D#1+D#2:3 - - D#3 F#3+B3:2 - D#3:2 - F#3+A3+C#4:4 - - - E3+G3+B3:4 - - - D1+D2:3 - - D3 F#3+A3:2 - D3:2 - - - D3:2 - F#3+A3+D4:4 - - - C#1+C#2:3 - - C#3 E3+G3+B3:2 - C#3:2 - - - C#3:2 - E3+G3+B3:4 - - - A1+A2:3 - - A2 C3+E3+A3:2 - A2:2 - - - A2:2 - C3+E3+A3:2 - A2:2 - B1+B2:3 - - B2 D3+G3:2 - B2:2 - - - B2:2 - D3+G3:2 - B2:2 - C2+C3:3 - - C3 E3+G3+C4:2 - C3:2 - - - C3:2 - E3+G3+C4:2 - C3:2 - D2+D3:3 - - D3 G3+B3+D4:2 - D3:2 - - - D3:2 - G3+B3+D4:2 - D3:2 - E1+E2:3 - - E3 G3+B3:2 - E3:2 - - - E3:2 - G3+B3+E4:4 - - - D#1+D#2:3 - - D#3 F#3+B3:2 - D#3:2 - F#3+A3+C#4:4 - - - E3+G3+B3:4 - - - D1+D2:3 - - D3 F#3+A3:2 - D3:2 - - - D3:2 - F#3+A3+D4:4 - - - C#1+C#2:3 - - C#3 E3+G3+B3:2 - C#3:2 - - - C#3:2 - E3+G3+B3:4 - - - A1+A2:3 - - A2 C3+E3+A3:2 - A2:2 - - - A2:2 - C3+E3+A3:2 - A2:2 - B1+B2:3 - - B2 D3+G3:2 - B2:2 - - - B2:2 - D3+G3:2 - B2:2 - C2+C3:3 - - C3 E3+G3+C4:2 - C3:2 - - - C3:2 - E3+G3+C4:2 - C3:2 - D2+D3:3 - - D3 G3+B3+D4:2 - D3:2 - G3+D4:2 - D3:2 - D2+D3:2 - D2+D3:2 - A1+A2:6 - - - - - A1+A2:2 - E2+E3:4 - - - E1+E2:4 - - -',
+  seq:'E3 - G3 - E3 - B3 - A3 - F#3 - G3 - F#3 - E3 - G3 - E3 - B3 - A3 - F#3 - G3 - F#3 - E3 - G3 - E3 - B3 - A3 - F#3 - G3 - F#3 - E3 - G3 - E3 - B3 - A3 - F#3 - G3 - F#3 - G3+E4 - B3+G4 - G3+E4 - D4+B4 - C4+A4 - A3+F#4 - B3+G4 - A3+F#4 - G3+E4 - B3+G4 - G3+E4 - D4+B4 - C4+A4 - A3+F#4 - B3+G4 - A3+F#4 - G3+E4 - B3+G4 - G3+E4 - D4+B4 - C4+A4 - A3+F#4 - B3+G4 - A3+F#4 - G3+E4 - B3+G4 - G3+E4 - D4+B4 - C4+A4 - A3+F#4 - B3+G4 - A3+F#4 - E3+B3+E4:12 B3+B4 - - - C4+C5 - - - B3+B4 - - - A3+A4:8 E4+G4+D5:12 B3+B4 - - - C4+C5 - - - B3+B4 - - - A3+A4:8 D3+A3+D4:12 B3+B4 - - - C4+C5 - - - B3+B4 - - - G3+G4 - - - D4+D5 - - - E4+A4+C5+E5:12 A3+A4 - - - E4+G4+B4+D5:8 F#4+B4+D#5+F#5:8 B3+E4+G4+B4 - - - E3+E4 - - - B3+B4 - - - - - C4+C5 - D#4+F#4+B4:8 - - D#3+D#4 - B3+B4 - C4+C5 - D4+B4 - - - B3+D4 - - - G3+G4 - - - - - D4+D5 - C#4+E4+G4+B4:8 A3+A4 - - - E3+E4 - F#3+F#4 - G3+C4+G4 - - - A3+C4 - - - G3+G4 - - - B3+B4 - - - A3+C4+E4+G4:8 - - G3+G4 - F#3+F#4 - D3+D4 - F#3+B3+D4:12 G3+G4 - - - D3+A3+D4:12 - - E5+F#5+G5+A5:2s B4+E5+G5+B5 - - - E4+E5 - - - B4+B5 - - - - - C5+C6 - D#5+F#5+B5:8 - - F#4+F#5 - F#5+F#6 - D#5+D#6 - C5+B5 - - - D4+D5 - - - G4+G5 - - - - - D5+D6 - C#5+E5+G5+B5:8 A4+A5 - - - E4+E5 - F#4+F#5 - G4+C5+G5 - - - C4+C5 - - - G4+G5 - - - B4+B5 - - - A4+D5+A5 - - - E5+G5+B5+D6:8 F#4+F#5 - - - F#4+B4+F#5:12 G4+G5 - - - B4+E5+G5+B5:8 A4+D5+F#5+A5:8 B5 E6 D6 A5 B5 E5 G5 F#5 E5 G5 F#5 A5 G5 B5 A5 D6 B5 E6 D6 A5 B5 E5 G5 F#5 E5 G5 F#5 A5 G5 B5 A5 D6 B3+E4+G4+B4 - B3+E4+G4+B4 - B3+E4+G4+B4 - B3+E4+A4 - B3+E4+A4 - B3+E4+A4 - B3+D4+F#4 - B3+D4+F#4 - B3+E4+G4+B4 - B3+E4+G4+B4 - B3+E4+G4+B4 - B3+E4+A4 - B3+E4+A4 - B3+E4+A4 - B3+D4+F#4 - B3+D4+F#4 - E4+G4+B4 - E4+G4+B4 - E4+G4+B4 - D4+F#4+A4 - D4+F#4+A4 - D4+F#4+A4 - D4 - D4 - E4+G4+B4 - E4+G4+B4 - E4+G4+B4 - D4+F#4+A4 - D4+F#4+A4 - D4+F#4+A4 - D4 - D4 - C4+E4+G4 - C4+E4 - C4+E4 - A3+A4 - C4+E4+B4 - C4+E4 - C4+E4 - C4+E4 - A3+C4+E4 - A3+C4 - A3+C4 - A3+C4 - A3+C4 - A3+C4 - G3+G4 - D4+D5 - D4+E4+A4+D5 - D4+E4+A4 - D4+E4+A4 - D4+E4+A4 - D4+E4+A4 - D4+E4+A4 - D4+E4+A4 - D4+E4+A4 - C#4+E4+A4+C#5 - C#4+E4+A4 - C#4+E4+A4 - C#4+E4+A4 - C#4+E4+A4 - C#4+E4+A4 - C#4+E4+A4 - C#4+E4+A4 - B3+E4+G4+B4 - - - E3+E4 - - - G6+F#6+E6+D6+C6+B5:4s A5+G5+F#5+E5+D5:4s C4+C5 - B3+B4 - A3+A4 - - - B3+B4 - - B4+E5+G5+B5 B4+E5+G5+B5 - - - B3+B4 - - - A3+D4 - - - A6+G6+F#6+E6+D6+C6:4s B5+A5+G5+F#5+E5+D5:4s E4+E5 - D4+D5 - C4+C5 - - - B3+B4 - - G5+B5+D6 G5+B5+D6 - - - D4+G4+B4 - - - G3+D4 - - - G6+F#6+E6+D6+C6+B5:4s A5+G5+F#5+E5+D5:4s C4+C5 - B3+B4 - A3+A4 - - - B3+B4 - - G4+B4+D5 G4+B4+D5 - - - B3+B4 - - - E3+E4 - - - A6+G6+F#6+E6+D6+C6:4s B5+A5+G5+F#5+E5+D5:4s E4+G#4+B4+E5 - - E5+G#5+B5+E6 E5+G#5+B5 - - - F#4+A#4+C#5+F#5 - - F#5+A#5+C#6+F#6 F#5+A#5+C#6 - - - B3+E4+G4+B4 - B3+E4+G4+B4 - B3+E4+G4+B4 - B3+E4+A4 - B3+E4+A4 - B3+E4+A4 - B3+D4+F#4 - B3+D4+F#4 - B3+E4+G4+B4 - B3+E4+G4+B4 - B3+E4+G4+B4 - B3+E4+A4 - B3+E4+A4 - B3+E4+A4 - B3+D4+F#4 - B3+D4+F#4 - E4+G4+B4 - E4+G4+B4 - E4+G4+B4 - D4+F#4+A4 - D4+F#4+A4 - D4+F#4+A4 - D4 - D4 - E4+G4+B4 - E4+G4+B4 - E4+G4+B4 - D4+F#4+A4 - D4+F#4+A4 - D4+F#4+A4 - D4 - D4 - D4+A4 - D4+A4 - D4+A4 - D4+G4 - D4+G4 - D4+G4 - D4 - D4 - D4+A4 - D4+A4 - D4+A4 - D4+G4 - D4+G4 - D4+G4 - D4 - D4 - C#4+E4+B4 - C#4+E4+B4 - C#4+E4+B4 - C#4+E4+A4 - C#4+E4+A4 - C#4+E4+A4 - C#4 - C#4 - D#5+F#5+B5 - D#5+F#5+B5 - D#5+F#5+B5 - D#5+F#5+A5 - D#5+F#5+A5 - D#5+F#5+A5 - D#5 - D#5 - B4+E5+G5+B5 - - - E4+E5 - - - B4+B5 - - - - - C5+C6 - D#5+F#5+B5:8 - - D#4+D#5 - B4+B5 - C5+C6 - C5+B5 - - - D4+D5 - - - G4+G5 - - - - - D5+D6 - C#5+E5+G5+B5:8 A4+A5 - - - E4+E5 - F#4+F#5 - G4+C5+G5 - - - C4+C5 - - - G4+G5 - - - B4+B5 - - - A4+D5+A5 - - - E5+G5+B5+D6:8 F#4+F#5 - - - F#4+B4+F#5:12 G4+G5 - - - B4+E5+G5+B5:8 A4+D5+F#5+A5:8 B4+E5+G5+B5 - - - E4+E5 - - - B4+B5 - - - - - C5+C6 - D#5+F#5+B5:8 - - F#4+F#5 - F#5+F#6 - D#5+D#6 - C5+B5 - - - D4+D5 - - - G4+G5 - - - - - D5+D6 - C#5+E5+G5+B5:8 A4+A5 - - - E4+E5 - F#4+F#5 - G4+C5+G5 - - - C4+C5 - - - G4+G5 - - - B4+B5 - - - A4+D5+A5 - - - E5+G5+B5+D6:8 F#4+F#5 - - - F#4+B4+F#5:12 G4+G5 - - - B4+E5+G5+B5:8 A4+D5+G5 - - - B4+E5+B5 - - - D5+A5+C6 - - - D5+D6 - - - A5+C#6+E6 - - - - - F5+G5+G#5+A#5:2s'},
+ {id:'echo',name:'Echo',by:'',rps:5.93,full:true,
+  acc:'B2/2 B3 B3 B3+B2 B3 B3+C#4 B3+C#4+B2/2 B3+C#4 B3+C#4 B3+D4+B2 B3+D4 B3+D4 B3+D4+B2/2 B3+E4 B3+E4+F#2/2 B3+E4 B3+E4+B1/2+B2/2 B3+F#4 B3+F#4 B3+F#4+B2 B3+F#4 B3+G4 B3+G4+B2/2 B3+G4 B3+G4 B3+F#4+B2 B3+F#4 B3+F#4 B3+F#4+G4@0.67+B2/2 F#4@0.33 B3+E4+D4@0.67+F#2/2 C#4@0.33 B3+B1+B2 B4 B4 B4+F#5+B1+B2 B4 A#4+C#5 A#4+C#5+F#5+B1+B2 A#4+C#5 A#4+C#5 A4+D5+F#5+B1+B2 A4+D5 A4+D5 A4+D5+F#5+B1+B2 G#4+E5 G4+E5+B1+B2 F#5 G4/8+C5/8+E5/8+G5/8+C2/8+C3/8 - C2+C3@0.4+E3@0.8 G3@0.2+C4@0.6 C3+C4@0.4+E4@0.8 G4@0.2+C5@0.6 C4+C5@0.4+E5@0.8 G5@0.2+C6@0.6 C6/6+E6/6+G6/6+C1/8+C2/8 - - - - - C7+A6@0.5+F6@0.71+D6@0.93 B5@0.14+G5@0.36+E5@0.57+C5@0.79 C#4+F#4+A4+F#1+F#2 C#4+F#4+A4+F#1+F#2 - C#4+F#4+A4+F#1+F#2 - C#4+F#4+A4+F#1+F#2 C#4/2+F#4/2+A4/2+F#1/2+F#2/2 - - A3 C#4 G4 E#4 F#4 F#2 G#2+A#2@0.5 B2+F#3+B3 - - E#5+B2+F#3+B3 F#5 B5 D6+B2+F#3+B3 C#6 C#6+A2+F#3+A3 - - D6+A2+F#3+A3 C#6 D6+C#6@0.5 A5+A2+F#3+A3 B5 B5/2+G2 D3 A5+G3 B5+B3 A2 A5+E3 G5+C#4/2 F#5 F#5/2+B1/2+D3/2 - - A#3+B1+D3 B3 D4 F#4+B1+D3 G#3/3+E4/3+C#2+E3 C#2/6+E3/6 - - F#4+E4@0.5 D4 C#4 D4/2+B1/2+F#2/2+B2/2 - - B1+B2 F#2@0.5 B1+B2 - B3+B4 D4+D5+F#1/2+F#2/2 F#4+F#5 F4/3+G#4/3+F5/3+F#1/3+F#2/3 - - F4+F5+G#4@0.5+G#5@0.5+C#3 C#5/1.5+F5/1.5+B5/1.5+F3/1.5+C4/1.5 A#4/1.5@0.33+A#5/1.5@0.33+F3/1.5@0.33+C4/1.5@0.33 G4/1.5@0.67+G5/1.5@0.67+F3/1.5@0.67+C4/1.5@0.67 - A#4/3+C#5/3+A#5/3+F3/2+C4/2 - F#1/2+F#2/2 A4+A5+B5@0.5 C#5/4+C#6/4+C#3/2+F#3/2+A#3/2 - A3/2+C#4/2+F#4/2 - B2+F#3+B3 - - E#4+B2+F#3+B3 F#4 B4 D5+B2+F#3+B3 C#5 C#5+A2+F#3+A3 - - D5+A2+F#3+A3 C#5 D5+C#5@0.5 A4+A2+F#3+A3 B4 B4/3+G2+D3+G3 - - A4+G2+D3+G3 B4 C#5 D5+A2+E3+A3 E5 G5/3+D2+A2+D3 - - A5+G5@0.5+D2+A2+D3 F#5+B5 D6 F#6+D2+D3 G5/3+E6/3+C3/2 - G2 C3+E3 F#6+G6@0.5+G3 D6+F#6+C4/2+E4/2 C#6+E6 B5/3+D6/3+G2/2 - B5+D6+G2 D6+F#6+F#6@0.5+F#2 D6+F#6+B2+D3 D6+F#6+F#3 D4+B3/2 F#4 B4 D5 C#5/3+E2 B2 G3/2 D5+C#5@0.5 B4/1.5+F#2 A#4/1.5@0.33+A3/3+C#4/3 C#5/1.5@0.67 - B4/3+B1/2+B2/2 - B1/2+B2/2 F#5+G5@0.33+A5@0.67 B5/4+A#1/2+A#2/2 - F#1/2+F#2/2 - E2/2+E3/2 B3 B3+E2/2+E3/2 B3 B3 B3+C#4+E2+E3 B3+C#4 B3+C#4 B4+B5+E2/2+E3/2 B3+D4 B3+D4 B3+D4+E2+E3 B3+D4 B3+E4 B3+E4+E2+E3 B3+E4+B2 F#5+F#6+E2/2+E3/2 B3+F#4 B3+F#4+E2/2+E3/2 B3+F#4 B3+F#4 B3+G4+E2+E3 B3+G4 B3+G4 D5+D6+E2/2+E3/2 B3+F#4 B3+F#4 B3+F#4+E2+E3 B3+F#4+G4@0.67 F#4@0.33 B3+E4+D4@0.67+B0/2+B1/2 C#4@0.33 B3+B1/2+B2/2 C#4 D4+A4 B3+G#4+B1+B2 C#4 E4 B3+F#4+B1/2+B2/2 C#4 D4 B3+A4+B1+B2 C#4 D4+G#4 B3+B1/2+B2/2 C#4+E4 D4+F#4+B1+B2 A3+F#1+F#2 B3+B1 C#4+B2 D4+A4 B3+G#4+B1 C#4+B2 E4 B3+F#4+B1 C#4+B2 D4 B3+A4+B1 C#4+B2 D4+G#4 B3+B1+B2 C#4+E4 D4+F#4+B1+B2 F#1+F#2 F#1/2+F#2/2 - F#4/3+G3 E3 F#3 E4/3+G3 E3 F#3 B4/6+G3 E3 F#3 G3 F#3 E2 A1/2 E5+A5@0.5 B4/3+B5/3+C2/3+C3/3 A5 E5 A4/3+A5/3+F2/2+F3/2 E5 D5 E5/3+E6/3+C2/2+C3/2 B5 C2+C3 D5/3+D6/3+F2/3+F3/3 A5 B5 A5/2+D7/2+F#2/2+F#3/2 - G5/2+C7/2+F#2/2+F#3/2 - E5/6+D6/6+E6/6+G#1/2+G#2/2 - G#1+D2@0.4+E2@0.8 F#2@0.2+G#2@0.6 B#2+C#3@0.4+D#3@0.8 F#3@0.2+G#3@0.6 C#5/1.06667+D5/1.06667@0.67 F#5/1.06667@0.33 B#4+G#5@0.4+C#6@0.8 D#6@0.2+F#6@0.6 G#5+B#5@0.4+C#6@0.8 D#6@0.2+F#6@0.6 A#6+F#6@0.4+E6@0.8 D#6@0.2+C#6@0.6 G#5+F#5@0.4+D#5@0.8 C#5@0.2+G#4@0.6 F4/3+A#4/3+D5/3+F5/3+A#1/4+F2/4+A#2/4 - - C4+E4 B3/2+D#4/2+A#0/4+A#1/4 - A#3+D#4 B3/2+B4/2 A#1/2+A#2/2 A#3+A#4 D#4/2+D#5/2+A#1/2+A#2/2 - D4+D5+A#1/2+A#2/2 F5/2 A#1/2+A#2/2 D4+D5 F1+C2 G#5/2+D6/2+F6/2+B2/2+D3/2 - F5+F6+G1+G2+F1@0.5 G#5+G#6+G1 A5+D6+A6+G1 A#5/2+D#6/2+G6/2+F1/2+F2/2 - - A#3 D4 B4 A#4 F4 F#4 D#4/2 D#4/8+C#1/8 - C#4 C4+D#2 - G#3 A#3+D#2/2 F3 D#4/8+C#1/8 C#4+D#2 - C4 D#2/2 G#3 A#3+D#2/2 F3 D#4/8+C#1/8 - C#4 C4+D#2 - G#3 A#3+D#2/2 F3 C#4/8+C#1/8 C#4+D#2 - C4 D#2/2 G#3 A#3+D#2/2 F3 C4/8+C1/8+D#2/2+G#2/2 - C#4 C4+D#2+G#2 - G#3 A#3+D#2/2+G#2/2 F3 - C#4+D#2+G#2 - C4 D#2/2+G#2/2 G#3 A#3+D#2/2+G#2/2 F3 A#3/8+A#0/8+F2/2+A#2/2 - C#4 C4+F2+A#2 - G#3 A#3+F2/2+A#2/2 F3 - C4+F4+G#4+C#5+A#1+F2+A#2 - C4+F4+G#4+C#5 C4/2+F4/2+G#4/2+C#5/2+A#1/2+F2/2+A#2/2 - C4/2+F4/2+G#4/2+C#5/2+A#1/2+F2/2+A#2/2 - D#5/2+D#6/2+G#0/2+G#1/2 - C#5 C5+D#3+G#3 D#4 G#4 A#4+D#3/2+G#3/2 D#4 D#4 C#5+D#3+G#3 D#4 C5 D#4+D#3/2+G#3/2 G#4 A#4/2+D#3/2+G#3/2 - D#5/2+D#6/2+C#1/2+C#2/2 - C#5 C5+C#3+G#3 D#4 G#4 A#4+C#3/2+G#3/2 D#4 D#4 C#5+C#3+G#3 D#4 C5 D#4+C#3/2+G#3/2 G#4 A#4/2+C#3/2+G#3/2 - D#5/2+D#6/2+C1/2+C2/2 - C#5 C5+C3+G#3 D#4 G#4 A#4+C3/2+G#3/2 D#4 D#4 C#5+C3+G#3 D#4 C5 D#4+C3/2+G#3/2 G#4 A#4+C3/2+G#3/2 G#4 D#4+A#4+B0/3+B1/3 D#4+A#4 D#4+B4 D#4+A#4+B2/3+G#3/3 D#4+A#4 D#4+C5 D#4+C5+C3/2+G#3/2 D#4+C5 D4+B4 D4+A#4+F1+F2 D4+A#4+A#2/3+A#3/3 D4+A#4 D4+A#4 D4+A#4+A#2+A#3 A#1/2+A#2/2 F#4+F#5+G#4@0.5+G#5@0.5 A#4/3+D#5/3+A#5/3+G#1/2+G#2/2 - D#3/2+F#3/2+A#3/2 G#4+G#5 C#5/4+F5/4+C#6/4+F#3/2+A#3/2+D#4/2 - G#1+G#2 A#1+A#2 C#5/8+F5/8+C#6/8+A#1+C#2 F3/2+A#3/2+C#4/2 - F3/2+A#3/2+C#4/2 - C#3 F3/2+A#3/2+C#4/2 - A#4/3+D#5/3+A#5/3+G#0/2+G#1/2 - A#1/2 G#4+G#5 D#3/2+F#3/2+A#3/2 - D#4/2+F#4/2+D#5/2+D#3 G#1 D#4/6+F#4/6+D#5/6 D#1+D#2 - A#2+D#3+F#3 - D#3/3+F#3/3+A#3/3 - C#5+D#5@0.33+F5@0.67 F#5/2+G#1 D#2 F#4+G#2 G#4+G#5+D#3 G#3 D#4 F4/2+F5/2 G#0+G#1 - F#4/3+A#4/3+F#5/3+G#0+G#1 - G#1 G#4/2+G#5/2+A1 - B4/2+D#6/2+A#1/2 - A#4/2+C#5/2+F5/2+A#5/2+A#2/2+F3/2+A#3/2+C#4/2 - D#2+D#3 G#4+G#5+D#2+D#3 - A#4+A#5+C#2+C#3 - D#5/3+F5/3+G#5/3+D#6/3+C2+C3 D#5/2+F5/2+G#5/2+D#6/2+C2/8+C3/8 - D7+B6@0.5 A#6+G#6@0.5 F6+D#6@0.5 C#6+A#5@0.5 A5+F#5@0.5 F5+D#5@0.5 A#4/3+C#3 A#3 C#3 G#4/3+A#3 C#3 A#3 F4/2+C#5/2+F3/2 - F4/6+C#5/6+C#3 G#3 C#3 G#3 C#3 G#3 C#4 B4+G#3 A#4/3+D#3 A#3 D#3 G#4/3+A#3 D#3 A#3 G#4/3+D#5/3+G#2/3 - - D#3 C#6/2+C4 G#3 C6/2+D#4 C4 G#5+G#4/2 A#5/2 A#5/4+G#2/2 A#3 G#3+G#2/2 D#4/5 G#5+G#2/2 F#5 G#5/2+G#2/2 - G#5/4+A#2/2 A#3 G#3+A#2/2 C#4/5 A#2/2 F#5 F5+A#2/2 F#5 F#5/4+B2/2+F#3/2 A#3 G#3+B2/2+F#3/2 D#4/5 B2/2+F#3/2 F5 D#5+B2/2+F#3/2 F5 F5/3+A#2/2+F3/2 A#3 G#3+A#2/2+F3/2 G#4+C#4 A#4+A#3+A#2/2+F3/2 C#5+C#4 F5+F4+A#2/2+F3/2 D#5/2+D#4 D#4/6+D#5/6 - E1+E2+B2@0.5 E3+G#3@0.5 B3+D#4@0.5 E3+B3@0.5 G#4@0.5+E4 B4+D#5@0.5 F#2+A#2@0.5 C#3+F#3@0.5 A#3+C#4@0.5 F#4+A#3@0.5 C#4+F#4@0.5 A#4+C#5@0.5 F#5+A#5@0.5 C#6+F#6@0.5 G#3+G#2/2+D#3/2 C#4 F#4 F4+G#2+D#3 - C#4 D#4+G#2/2+D#3/2 G#3 - F#4 - F4 - C#4 D#4+G#2+D#2@0.5 A#3+G#1+D#2@0.5 G#4/2+G#5/2+G#0/2+G#1/2+D#2/2 - F#5+F#6 F5+F6+G#0+G#1+D#2 - C#5+C#6 F#5+F#6+G#0/2+G#1/2+D#2/2 G#5+G#6 - - - - - - G#4+A4@0.29+B#4@0.57+C#5@0.86 D#5@0.14+E5@0.43+F#5@0.71 G#5/3+A1/2 - A3/2+C#4/2+G#4/2 A5+G#5@0.5 F#5 G#5+A3+C#4+G#4 C#5/2 - A3/2+C#4/2+G#4/2 - - B#4+A3+C#4+G#4 C#5 D#5 E5+A3/2+C#4/2+G#4/2 F#5 G#5/4+A1/2 - A3/2+C#4/2+E4/2 - G#5 F#5+A3+C#4+E4 B5 A5 G#5+A3/2+C#4/2+D#4/2 A5+G#5@0.5 F#5 G#5+A3+C#4+D#4 F#5+E5@0.5 D#5 F#5+A3/2+C#4/2+D#4/2 D#5 E5/3+C#2/2 - E4 D#5+C#5@0.5+C#4 G#4/2+D#4 E4 C#5/2+C#4 D#4 C#5/2+E4 C#4 D#5/3+D#4 E4 C#4 E5/3+D#4 E4 C#4 G#5/6+C#2/2 - D#4 E4 C#4 D#4 G#5+E4 F#5+E5@0.5+C#4 D#5/4+D#4 E4 C#4 D#4 B4+C5@0.57+E4 D#5@0.14+E5@0.71+C#4 F#5@0.29+G5@0.86+D#4 A5@0.43+E4 B5/3+A1/2 - A3/2+C4/2+E4/2 C6+B5@0.5 A5 B5+A3+C4+E4 E5/2 - C4/2+E4/2+F#4/2 - - D#5+C4+E4+F#4 E5 F#5 G5+G2/2 A5 B5/4+C2/2 - C4/2+E4/2+G4/2 - B5 A5+C4+E4+G4 D6 C6 B5+C4/2+E4/2+F#4/2 C6+B5@0.5 A5 B5+A#3+E4+F#4 A5+G5@0.5 F#5 A5+A3/2+E4/2+F#4/2 F#5 G5/6+A1/2+A2/2 - A3/2+C4/2+E4/2 - - A3+C4+E4 E5+F#5@0.5 G5+A5@0.5 B5/4+A3/2+C4/2+E4/2 - - A3+C4+E4 - C6 B5+A3/2+C4/2+E4/2 A#5 C6+G1/2+G2/2 B5 A#5+A3/2+C#4/2+E4/2 C6 B5+C6@0.67 B5@0.33+A3+C#4+E4 F#5+G5@0.67 A5@0.33 B5/8+B2/2+B3/2 - A2/2+A3/2 - G2/2+G3/2 - F#2/2+F#3/2 - E2/2+E3/2 - - A#4+G3+B3+E4 B4 E5+E3 G5+B3+E4 F#5/2+E3 F#5/2+D2/2+D3/2 - G5 F#5/2+D3+B3+D4 - G5+F#5@0.5+D3 D5+B3+D4 E5/2+D3 E5/2+C2/4+C3/4 - D5 E5/2 D2/4+D3/4 D5 C5 B4/2 B4/2+G2/2+G3/2 - - D#5+D#6+G2+G3 E5+B5 G5+E6 B5+G6+G2+G3 C#6/2+E6/2+A6/2+A2+A3 A2/6+A3/6 - - B5+A6+A6@0.5 G5+G6 F#5+F#6 G5/2+A6/2+E2/2+B2/2+E3/2 - - E2+E3 B2@0.5 E2+E3 - E4+E5 G4+G5+E1/2+E2/2 B4+B5 A#4/3+C#5/3+A#5/3+F#1/3+F#2/3 - - A4+A5+C5@0.5+C6@0.5+F#3 F#5/1.5+B5/1.5+E6/1.5+A#3/1.5+F#4/1.5 D#5/1.5@0.33+D#6/1.5@0.33+A#3/1.5@0.33+F#4/1.5@0.33 C5/1.5@0.67+C6/1.5@0.67+A#3/1.5@0.67+F#4/1.5@0.67 - D#5/3+F#5/3+B5/3 B0/3+B1/3 - B5+C6@0.5 F#5/4+D#6/4+F#3/2+A3/2+D#4/2 - B3/2+D#4/2+F#4/2 - E2/2+E3/2 - - A#4+G3+B3+E4 B4 E5+E3 G5+B3+E4 F#5/2+E3 F#5/2+D2/2+D3/2 - G5 A5/2+D3+B3+D4 - G5+D3 F#5+B3+D4 E5/2+D3 E5/3+C2/2+C3/2 - - D5+C3+G3+C4 E5 F#5 G5+D3/2+A3/2+D4/2 A5 C6/2 G2+G3 B5+B3/2+D4/2 A5 G5+D6+D4/2+G4/2 E6 G6+G4+C5 A5/2+E6/2+F2/2+F3/2 - C3 F3 B6+A6@0.5+C4 B5+G6+F4/2+A4/2 A5+F#6 G5/2+B5/2+E6/2+E2/2+E3/2 - E2 B5+G6+B5@0.5+G6@0.5+B2 B5+G6+E3+G3 B5+G6+B3 G4+E4/2 B4 E5 G5 A5/2+A3 E4 G5+A4/2 F#5+E5@0.5 D#5/2+B3 D#4/2+F#4/2 F#5/2 - E5/3+E2/2+E3/2 - E2/2+E3/2 B5+C6@0.33+D6@0.67 E6/4+D#2/2+D#3/2 - B1/2+B2/2 - C2 C3 C3 B5+E6@0.5+C3 B6+C3+D3 E6+B5@0.5+C3+D3 A5+C3+D3 C3+D3 E3+F#3 E3+G3 E3+G3 B5+E6@0.5+E3+G3 B6+E6@0.67+E3+G3 B5@0.33+E3+A3 A5+E3+A3 E3+A3 E1+E2 E3+B3 E3+B3 B5+E6@0.5+E3+B3 B6+E6@0.67+E3+B3 B5@0.33+E3+C4 A5+E3+C4 E3+C4 E3+C4 B4+E5@0.5+E3+C4 B5+E3+C4 C6+E6@0.5+E3+C4 F#5+G5@0.67+E3+B3 B5@0.33+E3 A5+G5@0.67+B2/2 F#5@0.33 B4+B0/2+B1/2 F#4 G4+D5 E4+C#5+B0+B1 F#4 A4 E4+B4+B0/2+B1/2 F#4 G4 E4+D5+B0+B1 F#4 G4+C#5 E4+B0/2+B1/2 F#4+A4 G4+B4+B0+B1 D4+B1 B4+B0/2+B1/2 F#4 G4+D5 E4+C#5+B0+B1 F#4 A4 E4+B4+B0/2+B1/2 F#4 G4 E4+D5+B0+B1 F#4 G4+C#5 E4+B0/2+B1/2 F#4+A4 G4/2+B4/2+B0+B1 B1 A1/2+A2/2 - B4/3+C4 A3 B3 A4/3+C4 A3 B3 E5/6+C4 A3 B3 C4 B3 E3 A1/2 C6+D6@0.5 C5/3+C6/3+F1/3+F2/3 C6 A5 B4/3+B5/3+F2/2+F3/2 A3 F3 G5/3+G6/3+F1/2+F2/2 F6 F1+F2 F5/3+D6/3+F2/3+F3/3 C6 A5 B5/2+G6/2+F2/2+F3/2 - A#5/2+C#6/2+E6/2+G6/2+F1+F2 F#1+F#2 C#6/4+E6/4+G6/4+A#6/4+F#1/2+F#2/2 - A#1+C#2@0.4+E2@0.8 G2@0.2+A#2@0.6 C#3+E3@0.4+G3@0.8 A#3@0.2+C#4@0.6 E4+G4@0.4+A#4@0.8 C#5@0.2+E5@0.6 F#5+A#5@0.4+C#6@0.8 E6@0.2+G6@0.6 F#6+A#6@0.4+C#7@0.8 E7@0.2+G7@0.6 F#7+E7@0.4+C#7@0.8 A#6@0.2+F#6@0.6 E6+C#6@0.4+A#5@0.8 F#5@0.2+E5@0.6 E2/4+E3/4 B3/2+E4/2+G#4/2+B4/2 - A3+A4 D4/2+D5/2+E1/4+E2/4 - C4+C5 F4+F5 F4+F5+E2/2+E3/2 E4+E5 A4/2+A5/2+E2/2+E3/2 - G#4+G#5+E2/2+E3/2 B4/2+B5/2 E2/2+E3/2 A4+A5 F#1+F#2 C#5/2+E5/2+A5/2+F#3/2+A#3/2 - A#4+A#5+F#2+F#1@0.5 C#5+A5+F#2 E5+C#6+C#2 F#5/2+A5/2+D6/2+F#1/2+F#2/2 - - - - - - - F#4+G4@0.29+A4@0.57+B4@0.86 C#5@0.14+D5@0.43+E5@0.71 F#5/3+G3 D4 F#4 E5+B4/3 - - A5/2+A3/2+F#4/2 - A5/4+D4+F#4 E4/3 - - A4/2 - G4+A4@0.67 G4@0.33 F#4/3+F#5/3+D3 A3 B3 E5+C#4/3 - - B4/2+D4/2+F#4/2 - B4/4+D4+F#4 G4 F#4 E4 F#4/4 - F#4+G4@0.4+A4@0.8 B4@0.2+C#5@0.6 D5/3+G3 D4 F#4 E5+G4/5 - - C#5/2 - C#5 F#4/3+D5/3+F#2 A2 F#3 F#4/2+E5/2+A#3/4 - G5/2 - A4/3+F#5/3+B3 F#4 D5 G4/2+E5/2+A3/2 - F#5+E4 G#4/2+B4/2+G#3/2 - G#4/4+B4/4+G#3 E4 G#4 B4 F#4+G4@0.57 A4@0.14+B4@0.71 C#5@0.29+D5@0.86 E5@0.43 F#4/3+F#5/3 - - E4+E5 - - A4/2+C5/2+E5/2+A5/2+C2/2+C3/2 - C5/4+E5/4+A5/4+C2/2+C3/2 - A#1+A#2+A1@0.67+A2@0.67 G#1@0.33+G#2@0.33 A3/2+C4/2+E4/2+A1/4+A2/4 - - E5+E6 F#5/3+F#6/3+D2 B2 D2 E5+E6+B2 D2 B2 B5/2+E6/2+G#6/2+B6/2+E1/2+E2/2 - B5/2+E6/2+G#6/2+B6/2+E2 B2 A5/2+A6/2+G#3 E3 G#5/2+G#6/2+B3 G#3 E6+E4/2 F#5+F#6 F#5/4+F#6/4+C#2 F#4+E3 E4+C#2 B4/5+E3 E6+C#2 D6+E3 E6/2+C#2 E3 E6/4+D2 F#4+F#3 E4+D2 A4/5+F#3 D6+D2 C#6+F#3 D6/2+D2 F#3 D6/4+G2+D3@0.5 F#4+G3+D3@0.5 E4+G2+D3@0.5 B4/5+G3+D3@0.5 G2+D3@0.5 C#6+G3+D3@0.5 B5+G2+D3@0.5 C#6/2+G3+D3@0.5 C#6/3+F#2+C#3@0.5+F#2 F#4+F#3+C#3@0.5 E4+F#2+C#3@0.5+F#2 E5+A4+F#3+C#3@0.5 F#5+F#4+F#2+C#3@0.5+F#2 A5+A4+F#3+C#3@0.5 C#6+C#5+F#2/2 B5/2 B5/2 - G3/2+G4/2 - B3/2+B4/2+G1/4+G2/4 - F#4/2+F#5/2 - E4/2+G4/2+E5/2+C2/4+C3/4 - D4+D5+C4@0.5+C5@0.5 B3+B4+A#3@0.5+A#4@0.5 A#3/1.5+A#4/1.5+F#1/4+F#2/4 B3@0.5+B4@0.5 B3+B4 C#4/2+C#5/2 C#4+C#5+F#1/8+F#2/8 A#4/1.5+A#5/1.5 - B4/1.5+B5/1.5 C#5/1.5@0.5+C#6/1.5@0.5 - A#3 A#3+B3@0.5 C#4/2+B2/2+F#3/2+B3/2 - D4/1.5+B2/1.5+F#3/1.5+B3/1.5 D4@0.5+B2@0.5+F#3@0.5+B3@0.5 D4/1.5+B2/1.5+F#3/1.5+B3/1.5 D4@0.5+B2@0.5+F#3@0.5+B3@0.5 - D4+B2+F#3+B3 C#4/2+A2/2+F#3/2+A3/2 - A2/1.5+F#3/1.5+A3/1.5 F#4+G4@0.5+A2@0.5+F#3@0.5+A3@0.5 F#4/1.5+A2/1.5+F#3/1.5+A3/1.5 E4/1.5@0.5+A2@0.5+F#3@0.5+A3@0.5 - G4+A2+F#3+A3 F#4/3+G2/2+D3/2+G3/2 - G2/1.5+D3/1.5+G3/1.5 B4+C#5@0.5+G2@0.5+D3@0.5+G3@0.5 D5/2+G2/1.5+D3/1.5+G3/1.5 G2@0.5+D3@0.5+G3@0.5 - C#5+D5@0.5+G2+D3+G3 E5/2+A2/2+E3/2+A3/2 - A2/1.5+E3/1.5+A3/1.5 F#5+G5@0.5+A2@0.5+E3@0.5+A3@0.5 F#5/1.5+A2/1.5+E3/1.5+A3/1.5 E5/1.5@0.5+A2@0.5+E3@0.5+A3@0.5 - G5+A2+E3+A3 B4/4+F#5/4+B2/2+F#3/2+B3/2 - B2/1.5+F#3/1.5+B3/1.5 B2@0.5+F#3@0.5+B3@0.5 B2/1.5+F#3/1.5+B3/1.5+B4/4 B2@0.5+F#3@0.5+B3@0.5 - B2+F#3+B3 B4/4+F#3/2+C#4/2 - F#3/1.5+C#4/1.5 F#3@0.5+C#4@0.5 F#5/4+F#3/1.5+C#4/1.5 F#3@0.5+C#4@0.5 - F#3+C#4 E5/6+F#3/2+B3/2+D4/2 - F#3/1.5+B3/1.5+D4/1.5 F#3@0.5+B3@0.5+D4@0.5 F#3/1.5+B3/1.5+D4/1.5 F#3@0.5+B3@0.5+D4@0.5 E5 D5+C#5@0.5+F#3+B3+D4 B4/4+F#3/2+A#3/2+E4/2 - F#3/1.5+A#3/1.5+E4/1.5 F#3@0.5+A#3@0.5+E4@0.5 F#3/1.5+A#3/1.5+E4/1.5 F#3@0.5+A#3@0.5+E4@0.5 - F#3+A#3+E4 B4/8+D5/8+F#5/8+B5/8+B0/8+B1/8 - B1+D2@0.5 F#2+B2@0.5 D3+F#3@0.5 B3+D4@0.5 F#4+B4@0.5 D5+F#5@0.5 D7+B6@0.5 F#6+D6@0.5 B5+F#5@0.5 D5+B4@0.5 - - B4/2+D5/2+F#5/2+B5/2 - E5/6+A5/6+C#6/6+E6/6+A3@0.5+A1/8+A2/8 C#4+E4@0.5 A4+C#5@0.5 E5+A5@0.5 - - - F#5+F#6+G5@0.5+G6@0.5 F#5/4+A5/4+F#6/4+A1/4+A2/4 - - - B0/4+B1/4 - - - B2+B1/2 B2 B2 B2+C#3+B1 B2+C#3 B2+C#3 B2+D3+B1/2 B2+D3 B2+D3 B2+E3+B1 B2+E3 B2+E3 B2+D3+F#3+B1/2 B2+D3+F#3 B2+D3+F#3+F#1/2 B2+D3+F#3+A#3@0.5 B4+B0+B1 B3 B3 B3+C#4+B1 B3+C#4 B3+C#4 B3+D4+B1/2 B3+D4 B3+D4 B3+E4+B1 B3+E4 B3+E4 B3+D4+F#4+B1/2 B3+D4+F#4 B3+D4+F#4+F#1/2 B3+D4+F#4 F#4+B4+B0+B1 F#4+B4 F#4+B4 F#4+B4+C#5+B2+F#3+B3 F#4+B4+C#5 F#4+B4+C#5 F#4+B4+D5+B2/2+F#3/2+B3/2 F#4+B4+D5 F#4+B4+D5 F#4+B4+D5+B2+F#3+B3 F#4+B4+D5 F#4+B4+D5 F#4+B4+D5+F#5+B2/2+F#3/2+B3/2 F#4+B4+D5+F#5 F#4+B4+F#5+G4@0.5+G5@0.5+F#2/2 A4+A5+A#4@0.5+A#5@0.5 B4/2+B5/2+B1+B2 - - B4+B5+B4@0.5+B5@0.5+B1+B2+B1@0.5+B2@0.5 B4/1.5+B5/1.5+B1+B2 B4/1.5@0.33+B5/1.5@0.33+B1@0.33+B2@0.33 B4/1.5@0.67+B5/1.5@0.67+B1@0.67+B2@0.67 - B4/1.5+B5/1.5+B1+B2 B4/1.5@0.33+B5/1.5@0.33+B1@0.33+B2@0.33 B4/1.5@0.67+B5/1.5@0.67+B1@0.67+B2@0.67 - B4/2+B5/2+B1+B2 - - - B2/16+B1/16+B0/16 - - - - - - - B2 - - - - - - -',
+  seq:'- B3 B3 B3 B3 C#4 C#4 C#4 C#4 D4 D4 D4 D4 E4 E4 E4 E4 F#4 F#4 F#4 F#4 G4 G4 G4 G4 F#4 F#4 F#4 F#4 - E4 - B3 B4 B4 F#5 B4 C#5 F#5 C#5 C#5 F#5 D5 D5 F#5 E5 E5 F#5 G5:8 G6:6 C7 - A4 A4 - A4 - A4 A4 - - A3 C#4 G4 E#4 F#4 F#2 G#2 B3 - - E#5 F#5 B5 D6 C#6 C#6 - - D6 C#6 D6 A5 B5 B5 - A5 B5 - A5 G5 F#5 F#5 - - A#3 B3 D4 F#4 E4 E3 - - F#4 D4 C#4 D4 - - B2 F#2 B2 - B4 D5 F#5 F5 - - F5 B5 A#5 G5 - A#5 - F#2 A5 C#6:4 B3 - - E#4 F#4 B4 D5 C#5 C#5 - - D5 C#5 D5 A4 B4 B4 - - A4 B4 C#5 D5 E5 G5 - - A5 B5 D6 F#6 E6 - G2 E3 F#6 F#6 E6 D6 - D6 F#6 F#6 F#6 D4 F#4 B4 D5 C#5 - - D5 B4 A#4 C#5 - B4 - B2 - B5:4 - B3 B3 B3 B3 C#4 C#4 C#4 B5 D4 D4 D4 D4 E4 E4 E4 F#6 F#4 F#4 F#4 F#4 G4 G4 G4 D6 F#4 F#4 F#4 F#4 - E4 - B3 C#4 A4 G#4 C#4 E4 F#4 C#4 D4 A4 C#4 G#4 B3 E4 F#4 A3 B3 C#4 A4 G#4 C#4 E4 F#4 C#4 D4 A4 C#4 G#4 B3 E4 F#4 - F#2 - F#4 E3 F#3 E4 E3 F#3 B4:6 A1 E5 B5 - - A5 - - E6 - C3 D6 - - D7 - C7 - E6:6 C#5:2s B#4:2s G#5:2s A#6:2s G#5:2s F5 - - E4 D#4 - D#4 B4 A#2 A#4 D#5 - D5 F5 A#2 D5 C2 F6 - F6 G#6 A6 G6 - - A#3 D4 B4 A#4 F4 F#4 D#4 D#4:8 D#4:8 D#4:8 C#4:8 C4:8 - C#4 - C4 G#2 G#3 A#3 F3 A#3:8 - C#5 - C#5 C#5 - C#5 - D#6 - C#5 C5 D#4 G#4 A#4 D#4 D#4 C#5 D#4 C5 D#4 G#4 A#4 - D#6 - C#5 C5 D#4 G#4 A#4 D#4 D#4 C#5 D#4 C5 D#4 G#4 A#4 - D#6 - C#5 C5 D#4 G#4 A#4 D#4 D#4 C#5 D#4 C5 D#4 G#4 A#4 G#4 A#4 A#4 B4 A#4 A#4 C5 C5 C5 B4 A#4 A#4 A#4 A#4 A#4 - F#5 A#5 - A#3 G#5 C#6:4 C#6:8 A#5 - A#1 G#5 A#3 - D#5 G#1 D#5:6 - C#5 F#5 D#2 F#4 G#5 G#3 D#4 F5 G#1 - F#5 - G#1 G#5 - D#6 - A#5 - D#3 G#5 - A#5 - D#6 - - D7 A#6 F6 C#6 A5 F5 A#4 A#3 C#3 G#4 C#3 A#3 C#5 - C#5:6 C#4 B4 A#4 A#3 D#3 G#4 D#3 A#3 D#5 - - D#3 C#6 G#3 C6 C4 G#5 A#5 A#5:4 G#5 F#5 G#5 - G#5:4 A#2 F#5 F5 F#5 F#5:4 F#3 F5 D#5 F5 F5 - - G#4 A#4 C#5 F5 D#5 D#5:6 G#4 B4 F#2 C#3 A#3 F#4 C#4 A#4 F#5 C#6 G#3 C#4 F#4 F4 - C#4 D#4 G#3 - F#4 - F4 - C#4 D#4 A#3 G#5 - F#6 F6 - C#6 F#6 G#6 - - - - - - G#4:2s G#5 - - A5 F#5 G#5 C#5 - G#4 - - B#4 C#5 D#5 E5 F#5 G#5:4 G#5 F#5 B5 A5 G#5 A5 F#5 G#5 F#5 D#5 F#5 D#5 E5 - E4 D#5 G#4 E4 C#5 D#4 C#5 C#4 D#5 E4 C#4 E5 E4 C#4 G#5:6 G#5 F#5 D#5:4 B4:4s B5 - - C6 A5 B5 E5 - F#4 - - D#5 E5 F#5 G5 A5 B5:4 B5 A5 D6 C6 B5 C6 A5 B5 A5 F#5 A5 F#5 G5:6 E5 G5 B5:4 - C6 B5 A#5 C6 B5 A#5 C6 B5 - F#5 - B5:8 E3 - - A#4 B4 E5 G5 F#5 F#5 - G5 F#5 - G5 D5 E5 E5 - D5 E5 - D5 C5 B4 B4 - - D#6 B5 E6 G6 A6 A3 - - A6 G6 F#6 A6 - - E3 B2 E3 - E5 G5 B5 A#5 - - A5 E6 D#6 C6 - B5 B1 - B5 D#6:4 E3 - - A#4 B4 E5 G5 F#5 F#5 - G5 A5 - G5 F#5 E5 E5 - - D5 E5 F#5 G5 A5 C6 - B5 A5 D6 E6 G6 E6 - C3 F3 B6 G6 F#6 E6 - - G6 G6 G6 G4 B4 E5 G5 A5 - G5 F#5 D#5 - F#5 - E5 - E3 - E6:4 - - - B5 B6 E6 A5 - F#3 G3 G3 B5 B6 A3 A5 A3 E2 B3 B3 B5 B6 C4 A5 C4 - B4 B5 C6 F#5 - A5 - B4 F#4 D5 C#5 F#4 A4 B4 F#4 G4 D5 F#4 C#5 E4 A4 B4 D4 B4 F#4 D5 C#5 F#4 A4 B4 F#4 G4 D5 F#4 C#5 E4 A4 B4 - A2 - B4 A3 B3 A4 A3 B3 E5:6 A1 C6 C6 - - B5 A3 F3 G6 - F2 D6 - - G6 - G6 F#2 - - A#1:2s C#3:2s E4:2s F#5:2s F#6:2s F#7:2s E6:2s E3 B4 - A4 D5 - C5 F5 F5 E5 A5 - G#5 B5 - A5 F#2 A5 - A#5 A5 C#6 D6 - - - - - - - F#4:2s F#5 D4 F#4 E5 - - A5 - A5:4 A4 - G4 - F#5 A3 B3 E5 - - B4 - B4:4 F#4 - F#4:2s D5 D4 F#4 E5 - - C#5 - C#5 D5 A2 F#3 E5 - G5 - F#5 F#4 D5 E5 - F#5 B4 - B4:4 F#4:4s F#5 - - E5 - - A5 - A5:4 E4 - - E6 F#6 B2 D2 E6 D2 B2 B6 - E2 B2 A6 E3 G#6 G#3 E6 F#6 F#6:4 E6 D6 E6 E3 E6:4 D6 C#6 D6 F#3 D6:4 G2 C#6 B5 C#6 C#6 - - E5 F#5 A5 C#6 B5 B5 - G4 - B4 - F#5 - E5 - D5 B4 A#4 B4 B4 C#5 - A#5 - B5 C#6 - A#3 A#3 C#4 - D4 D4 D4 D4 - D4 C#4 - - F#4 F#4 E4 - G4 F#4 - - B4 D5 - - C#5 E5 - - F#5 F#5 E5 - G5 F#5:4 B3 B3 - B3 B4:4 F#5:4 E5:6 E5 D5 B4:4 E4 E4 - E4 B5:8 D7 F#6 B5 D5 - - B5 - E6:6 - F#6 F#6:4 B1 - - - B2 B2 B2 C#3 C#3 C#3 D3 D3 D3 E3 E3 E3 F#3 F#3 F#3 F#3 B4 B3 B3 C#4 C#4 C#4 D4 D4 D4 E4 E4 E4 F#4 F#4 F#4 F#4 B4 B4 B4 C#5 C#5 C#5 D5 D5 D5 D5 D5 D5 F#5 F#5 F#5 A5 B5 - - B5 B5 B5 B5 - B5 B5 B5 - B5 - - - B0:16'},
+ {id:'phantom',name:'Phantom',by:'고스트 노트',rps:6.5,ghost:true,
+  acc:'D2/8+D3/8 - - - F3/4+A3/4 - - - A2/8 - - - F3/4+A3/4 - - - A2/8+A3/8 - - - C#3/4+E3/4 - - - E2/8 - - - C#3/4+E3/4 - - - D2/8+D3/8 - - - F3/4+A3/4 - - - A2/8 - - - F3/4+A3/4 - - - A2/8+A3/8 - - - C#3/4+E3/4 - - - E2/8 - - - C#3/4+E3/4 - - - A#2/8+A#3/8 - - - D3/4+F3/4 - - - F2/8 - - - D3/4+F3/4 - - - A2/8+A3/8 - - - C#3/4+E3/4 - - - E2/8 - - - C#3/4+E3/4 - - - A#2/8+A#3/8 - - - D3/4+F3/4 - - - F2/8 - - - D3/4+F3/4 - - - A2/8+A3/8 - - - C#3/4+E3/4 - - - E2/8 - - - C#3/4+E3/4 - - - D2/8+D3/8 - - - F3/4+A3/4 - - - A2/8 - - - F3/4+A3/4 - - - A2/8+A3/8 - - - C#3/4+E3/4 - - - E2/8 - - - C#3/4+E3/4 - - - D2/8+D3/8 - - - F3/4+A3/4 - - - A2/8 - - - F3/4+A3/4 - - - D2/8+D3/8 - - - F3/4+A3/4 - - - A2/8 - - - F3/4+A3/4 - - - A2/8+A3/8 - - - C#3/4+E3/4 - - - E2/8 - - - C#3/4+E3/4 - - - D2/8+D3/8 - - - F3/4+A3/4 - - - A2/8 - - - F3/4+A3/4 - - -',
+  seq:'D5 - F5 - A5 - G5 F5 E5 - C#5 - D5:4 A4 - D5 - F5 - E5 D5 C#5 - E5 - A4:4 D5:g - F5:g - A5:g - G5:g F5:g E5:g - C#5:g - D5:4 A4:g - D5:g - F5:g - E5:g D5:g C#5:g - E5:g - A4:4 A#4 - D5 - F5 - A#5 - A5 - F5 - D5 - F5 - A4 - C#5 - E5 - A5 - G5 - E5 - C#5 - E5 - A#4 - D5 - F5 - A#5 - A5 - F5 - D5 - F5 - A4:g - C#5:g - E5:g - A5:g - G5:g - E5:g - C#5:g - E5:g - D4+F4+A4+D5+F5+A5:4s D6:6 - - C6 A#5 A5 G5 A5:f - - - F5 E5 D5 C#5 D5:8 D5:g E5:g F5:g G5:g A5:g A#5:g C#6:g D6:g D6+A5+F5+D5:4s - - - - D5:g - F5:g - A5:g - G5:g F5:g E5:g - C#5:g - D5:4 A4:g - D5:g - F5:g - E5:g D5:g C#5:g - E5:g - A4:4 A4 C#5 E5 A5:g G5:g E5:g C#5:g E5:g D5:8'},
+ {id:'mine',name:'Offbeat',by:'',rps:7.5,
+  acc:'F#2+F#3 - F#2+F#3 - F#3+A3 F#2+F#3 - E2+E3 - E2+E3 - E2+E3 E3+G3 E2 E3 E2 D2+D3 - D2+D3 - D3+F#3 D2+D3 - C#2+C#3 - C#2+C#3 - C#2+C#3 C#3+F3 C#2 C#3 C#2 B1+B2 - B1+B2 - B2+D3 B1+B2 - C#2+C#3 - C#2+C#3 - C#2+C#3 C#3+E3 C#2 C#3 C#2 D2+D3 - D2+D3 - D3+F#3 D2+D3 - E2+E3 - C#3 E3 F2+F3 - C#3 E3 C#3 F#2+F#3 - F#2+F#3 - F#3+A3 F#2+F#3 - E2+E3 - E2+E3 - E2+E3 E3+G3 E2 E3 E2 D2+D3 - D2+D3 - D3+F#3 D2+D3 - C#2+C#3 - C#2+C#3 - C#2+C#3 C#3+F3 C#2 C#3 C#2 B1+B2 - B1+B2 - B2+D3 B1+B2 - C#2+C#3 - C#2+C#3 - C#2+C#3 C#3+E3 C#2 C#3 C#2 D2+D3 - D2+D3 - D3+F#3 D2+D3 - E2+E3 - C#3 E3 E2+E3 - C#3 E3 C#3 F#2+F#3 C#3 F#3 - F#2 F#3 - - F#2+F#3 C#3 F#3 - F#2 F#3 - - F#2+F#3 C#3 F#3 - F#2 F#3 - - F#2+F#3 C#3 F#3 - F#2 F#3 - - F#2+F#3 C#3 F#3 - F#2 F#3 - - F#2+F#3 C#3 F#3 - F#2 F#3 - - F#2+F#3 C#3 F#3 - F#2 F#3 - - F#2+F#3 C#3 F#3 - F#2 F#3 - - F#1+F#2+F#3 C#3 F#3 - F#2 F#3 - - F#1+F#2+F#3 C#3 F#3 - F#2 F#3 - - F#1+F#2+F#3 C#3 F#3 - F#2 F#3 - - F#1+F#2+F#3 C#3 F#3 - F#2 F#3 - - F#1+F#2+F#3 C#3 F#3 - F#2 F#3 - - F#1+F#2+F#3 C#3 F#3 - F#2 F#3 - - D2+D3:6 - - - - - - C#3+F3+G#3+B3+C#4 - - C#3+F3+G#3+B3+C#4:6 - - - - - F#2+F#3 - F#2+F#3 - F#2+F#3+A3 - - F#2+F#3 - F#2+F#3 - F#2+F#3 F#3+A3 - F#2+F#3 - F#2+F#3 - F#2+F#3 - F#2+F#3+A3 - - F#2+F#3 - F#2+F#3 - F#2+F#3 F#3+A3 - F#2+F#3 - D2+D3 - D2+D3 - D2+D3+F#3 - - D2+D3 - D2+D3 - D2+D3 D3+F#3 - D2+D3 - D2+D3 - D2+D3 - D2+D3+F#3 - - D2+D3 - D2+D3 - D2+D3 D3+F#3 - D2+D3 - F#2+F#3 - F#2+F#3 - F#2+F#3+A3 - - F#2+F#3 - F#2+F#3 - F#2+F#3 F#3+A3 - F#2+F#3 - F#2+F#3 - F#2+F#3 - F#2+F#3+A3 - - F#2+F#3 - F#2+F#3 - F#2+F#3 F#3+A3 - F#2+F#3 - D2+D3 - D2+D3 - D2+D3+F#3 - - D2+D3 - D2+D3 - D2+D3 D3+F#3 - D2+D3 - D2+D3 - A2 D3+F#3 - - D2+D3 - D2+D3 - A2 D3+F#3 A2 D3 F#3 - D2+D3 - A2 - C#2+E3 - B2 - F#2+F#3:8 - - - - - - -',
+  seq:'- F#4 B4 C#5 E5 C#5 C#4 G#4+B4 - G#4+C#5 - E4+F#4 - - E4 F#4 B4 E4+C#5 - F#4 - E4+F#4 G#4 A4 C#4+A4:3 C#4+G#4 - C#4 - - F#4 - C#5 - C#5 B4 A4 B3+G#4 - A4 A4 G#4 - E4 - - - F#4 C#5 - C#5 B4 C#5 C#5+G#5 - E5 E5 F4+C#5:4 - - F#4 B4 C#5 E5 C#5 C#4 G#4+B4 - G#4+C#5 - E4+F#4 - - E4 F#4 B4 E4+C#5 - F#4 - E4+F#4 G#4 A4 C#4+A4:3 C#4+G#4 - C#4:f - - F#4 - C#5 - C#5 B4 A4 B3+G#4 - A4 A4 G#4 - E4 E5 B4 - C5 B4 A4 F#4 C#4 C#4 E4 - C#4 C#4 E4 - F#4 - F#4 - - B3+C#4+E4:f - - B3+C#4+E4 - B3+D#4+E4 - - B3+C#4+E4 - - B3+C#4+E4 - B3+C#4+E4 - - B3+C#4+E4 - - B3+C#4+E4 - B3+D#4+E4 - - B3+C#4+E4 - - B3+C#4+E4 - B3+C#4+E4 - - B3+C#4+E4 - - B3+C#4+E4 - B3+D#4+E4 - - B3+C#4+E4 - - B3+C#4+E4 - B3+C#4+E4 - - B3+C#4+E4 - - B3+C#4+E4 - B3+D#4+E4 - - B3+C#4+E4 - - B3+C#4+E4 - B3+C#4+E4 - - B3+C#4+E4:f - - B3+C#4+E4 - B3+D#4+E4 - - B3+C#4+E4 - - B3+C#4+E4 - B3+C#4+E4 - - B3+C#4+E4 - - B3+C#4+E4 - B3+D#4+E4 - - B3+C#4+E4 - - B3+C#4+E4 - B3+C#4+E4 - - B3+C#4+E4 - - B3+C#4+E4 - B3+D#4+E4 - - B3+C#4+E4 - - B3+C#4+E4 - B3+C#4+E4 - C#6 C6 B5 A5 F#5 E5 C#5 - - F#5 B5 F#6+C#6+B5+F#5+C#5+B4:4s - - - - A4+C#5+E5:4 F#4+A4+B4+D#5:3 B4 - - F#4+G#4+A4+C#5:4 A3+C#4+F#4 - - - - - E4 F#4 - F#4+A4 - C#4 F#4 A4 D4+F#4+B4 - D4 C#5 - A3+C#4+F#4 - - - - - - - D4 F#4 A4 F#4+B4 - A4 G#4 - D4+A4 - G#4 - A4 - G#4 A4 G#4 F#4 - - - - - A4+C#5+E5:4 F#4+A4+B4+D#5:3 B4 - - F#4+G#4+A4+C#5:4 A4+C#5+F#5 - - - C#4+F#4+B4+C#5+F#5+G#5:4s - - - C#5 F#5 G#5 E5+A5 - G#5 E5 C#5+F#5 - F#4+G#4+A4:3 - - - G#3+A3+C#4+E4+G#4+A4:4s E4+F#4+B4 - - E4+F#4+E5 - - B4+C#5+A5 - - B4+C#5+G#5 - - - - - - F#4+A4+D5 - - F#4+A4+D5 - - F#4+A4+C#5 - F#4+A4+C#5+F#5:8'},
+ {id:'elise',name:'엘리제를 위하여',by:'베토벤',rps:4.4,
+  seq:'E5 D#5 E5 D#5 E5 B4 D5 C5 A3+A4 C4 E4 A4 E3+B4 E4 G#4 B4 A3+C5 E4 E5 D#5 E5 D#5 E5 B4 D5 C5 A3+A4 C4 E4 A4 E3+B4 E4 C5 B4 A3+A4:2 B4 C5 D5 C4+E5 G4 F5 E5 G3+D5 F4 E5 D5 A3+C5 E4 D5 C5 E3+B4 E4 E5 E4 E5 E6 D#5 E5 D#5 E5 D#5 E5 B4 D5 C5 A3+A4:3'}
+];
+SONGS.sort((a,b)=>a.rps-b.rps);
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+const store={get(k){try{return +localStorage.getItem(k)||0}catch(e){return 0}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const freq=n=>{const m=/^([A-G])(#?)(\d)$/.exec(n);const midi=12*(+m[3]+1)+NOTE[m[1]]+(m[2]?1:0);return 440*Math.pow(2,(midi-69)/12)};
+let cd=0,cdLast=0,LEG=false,drmArr=null,drmAt=[];
+const parseAcc=s=>s.trim().split(/\s+/).map(t=>{if(t==='-')return null;const p=t.split(':'),L=+p[1]||1,ns=p[0].split('+');return {n:ns.map(x=>freq(x.split(/[\/@]/)[0])),ls:ns.map(x=>{const m=x.match(/\/([\d.]+)/);return m?+m[1]:L}),os:ns.map(x=>{const m=x.match(/@([\d.]+)/);return m?+m[1]:0}),v:song&&song.full?.75:.5}});
+const parse=s=>s.trim().split(/\s+/).map(t=>{if(t==='-')return {n:[],len:1,rest:1};if(/^x+$/.test(t))return LEG?{n:[],len:1,bomb:t.length}:{n:[],len:1,rest:1};const p=t.split(':');const m=/^(\d*)([sdfg]?)$/.exec(p[1]||'');return {n:p[0].split('+').map(freq),len:+m[1]||1,sw:m[2]==='s',f:m[2]}});
+
+/* ---------- audio ---------- */
+const SDEF={tone:'piano',vol:80,fx:70,off:0,spd:1,vib:1};
+let S=Object.assign({},SDEF);try{Object.assign(S,JSON.parse(localStorage.getItem('nk_set')||'{}'))}catch(e){}
+const saveS=()=>{try{localStorage.setItem('nk_set',JSON.stringify(S))}catch(e){}};
+let ac,master,fxG;
+function audio(){
+  if(ac){if(ac.state==='suspended')ac.resume();return}
+  try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  const comp=ac.createDynamicsCompressor();comp.connect(ac.destination);
+  master=ac.createGain();master.gain.value=S.vol/100;fxG=ac.createGain();fxG.gain.value=S.fx/100;fxG.connect(comp);
+  const rev=ac.createConvolver(),len=ac.sampleRate*2.2,buf=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+  rev.buffer=buf;const wet=ac.createGain();wet.gain.value=.22;
+  master.connect(comp);master.connect(rev);rev.connect(wet);wet.connect(comp);
+  if(S.tone==='piano')loadPiano();
+}
+/* ---------- piano samples ---------- */
+const PB='https://tonejs.github.io/audio/salamander/';
+const PBUF={};let pState='idle';
+function loadPiano(){
+  if(!ac||pState==='loading'||pState==='ready')return;pState='loading';toneNote();
+  const list=[];for(let o=1;o<=7;o++)for(const [nm,st] of [['C',0],['Ds',3],['Fs',6],['A',9]])list.push([nm+o,12*(o+1)+st]);
+  const dec=ab=>new Promise((res,rej)=>{try{const pr=ac.decodeAudioData(ab,res,rej);if(pr&&pr.then)pr.then(res,rej)}catch(e){rej(e)}});
+  Promise.all(list.map(([nm,m])=>fetch(PB+nm+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(dec).then(b=>{PBUF[m]=b}).catch(()=>{})))
+    .then(()=>{pState=Object.keys(PBUF).length>=12?'ready':'fail';toneNote()});
+}
+function piano(f,vel,t,hold){
+  const m=Math.round(69+12*Math.log2(f/440));let best=null,bd=99;
+  for(const k in PBUF){const d=Math.abs(m-k);if(d<bd){bd=d;best=+k}}
+  if(best==null)return false;
+  const src=ac.createBufferSource();src.buffer=PBUF[best];src.playbackRate.value=Math.pow(2,(m-best)/12);
+  const g=ac.createGain(),v=.9*vel,len=Math.max(.9,(hold||0)+.9);
+  g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+len);g.gain.exponentialRampToValueAtTime(.001,t+len+.5);
+  src.connect(g).connect(master);src.start(t);src.stop(t+len+.55);return true;
+}
+function pluck(f,vel=1,at,hold){
+  if(!ac)return;const t=Math.max(ac.currentTime,at||0);
+  if(S.tone==='piano'&&pState==='ready'&&piano(f,vel,t,hold))return;
+  const sus=(hold||0)>=.25,dur=sus?hold+.65:(f<200?2.2:1.6)+(hold||0)*1.2;
+  const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.26*vel,t+.004);
+  if(sus){g.gain.exponentialRampToValueAtTime(.26*vel*.6,t+.2);g.gain.exponentialRampToValueAtTime(.26*vel*.3,t+hold+.05);g.gain.exponentialRampToValueAtTime(.0006,t+dur)}
+  else g.gain.exponentialRampToValueAtTime(.0006,t+dur);
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(9000,f*9),t);lp.frequency.exponentialRampToValueAtTime(Math.max(300,f*1.6),t+.7);
+  const o1=ac.createOscillator(),o2=ac.createOscillator(),o3=ac.createOscillator(),g2=ac.createGain(),g3=ac.createGain();
+  o1.type='triangle';o1.frequency.value=f;o2.type='sine';o2.frequency.value=f*2.003;o3.type='sine';o3.frequency.value=f*.999;
+  g2.gain.value=.28;g3.gain.value=.5;
+  o1.connect(lp);o2.connect(g2).connect(lp);o3.connect(g3).connect(lp);lp.connect(g).connect(master);
+  [o1,o2,o3].forEach(o=>{o.start(t);o.stop(t+dur+.05)});
+}
+let noiseBuf=null;
+function nbuf(){if(noiseBuf)return noiseBuf;const b=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return noiseBuf=b}
+function drum(k,at){
+  if(!ac)return;const t=Math.max(ac.currentTime,at);
+  if(k==='K'){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.85,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(master);o.start(t);o.stop(t+.4);return}
+  const n=ac.createBufferSource();n.buffer=nbuf();const fl=ac.createBiquadFilter(),g=ac.createGain();
+  if(k==='S'){fl.type='bandpass';fl.frequency.value=1800;fl.Q.value=.7;g.gain.setValueAtTime(.45,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);
+    const o=ac.createOscillator(),g2=ac.createGain();o.frequency.value=190;g2.gain.setValueAtTime(.3,t);g2.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g2).connect(master);o.start(t);o.stop(t+.12)}
+  else{fl.type='highpass';fl.frequency.value=7000;g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.05)}
+  n.connect(fl).connect(g).connect(master);n.start(t);n.stop(t+.25);
+}
+function thud(){
+  if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+  o.type='sine';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.25);
+  g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(fxG||master);o.start(t);o.stop(t+.32);
+}
+
+/* ---------- theme ---------- */
+let C={};
+function theme(){
+  const r=document.documentElement.dataset.theme;
+  const dark=r?r==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  C=dark?{f:'#141218',alt:'#17151c',str:'rgba(243,238,228,.06)',t1:'#fbf7ef',t2:'#d9d2c4',edge:'rgba(255,255,255,.9)',tx:'#f3eee4',zone:'rgba(255,68,88,.07)'}
+        :{f:'#f6f1e8',alt:'#f1ebe0',str:'rgba(20,18,23,.07)',t1:'#2c2931',t2:'#08070a',edge:'rgba(255,255,255,.28)',tx:'#141217',zone:'rgba(255,68,88,.06)'};
+  C.acc='#ff4458';C.org='#ff7a12';C.teal='#14b8a6';C.blue=dark?'#6f95ff':'#2b59f5';C.b1=dark?'#6f95ff':'#3563ff';C.b2=dark?'#3a5fe6':'#1b3ac2';
+}
+theme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',theme);
+new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- sizing ---------- */
+let W=0,H=0,dpr=1,rowH=0,hitY=0,laneW=0;
+function layout(){dpr=Math.min(2,devicePixelRatio||1);W=stage.clientWidth;H=stage.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);const base=Math.min(H/4.6,W*.42);rowH=base*S.spd;hitY=H-base*.95;laneW=W/4}
+const ro=new ResizeObserver(layout);
+ro.observe(stage);
+
+/* ---------- game state ---------- */
+let lvl=0,loopRows=1,accArr=null,accAt=[],lrow=0,ptrY={},done=0,loopEnds=[],ptr={},rewind=null,rowNotes=[],sched=0,lastA=0,parts=[],rings=[],press=[0,0,0,0],flash=[0,0,0,0],judge=null,banner=null;
+let state='menu',song,seq,tiles,pos,nextRow,seqIdx,loop,rps,score,combo,maxC,lives,cnt,prevLanes,shake=0,deathT;
+function start(s){
+  audio();song=s;LEG=!!s.legacy;seq=parse(s.seq);accArr=s.acc?parseAcc(s.acc):null;accAt=[];drmArr=s.drm?s.drm.trim().split(/\s+/):null;drmAt=[];lrow=0;tiles=[];parts=[];rings=[];pos=-1.6;nextRow=0;cd=.9;cdLast=4;seqIdx=0;loop=0;rps=s.rps;
+  score=0;combo=0;maxC=0;lives=1;rowNotes=[];sched=0;lastA=ac?ac.currentTime:0;rewind=null;done=0;lvl=0;loopEnds=[];loopRows=seq.reduce((a,x)=>a+x.len,0);$('grade').textContent='C';$('grade').className='grade';cnt={p:0,g:0,o:0};prevLanes=[];press=[0,0,0,0];judge=null;shake=0;flash=[0,0,0,0];banner={t:0,txt:''};
+  $('songname').textContent=s.name;$('menu').hidden=$('over').hidden=$('paused').hidden=true;$('hud').hidden=false;
+  renderLives();state='play';last=performance.now();
+}
+function gen(){
+  if(seqIdx>=seq.length){seqIdx=0;loop++;rps=song.rps*(1+loop*.12);loopEnds.push(nextRow);lrow=0;banner={t:1.6,txt:(loop+1)+'번째 바퀴 · 속도 업'}}
+  const it=seq[seqIdx++];rowNotes[nextRow]=it;
+  if(accArr)for(let k=0;k<it.len;k++)accAt[nextRow+k]=accArr[(lrow+k)%accArr.length];
+  if(drmArr)for(let k=0;k<it.len;k++)drmAt[nextRow+k]=drmArr[(lrow+k)%drmArr.length];lrow+=it.len;
+  const pick=a=>{const f=a.filter(l=>!prevLanes.includes(l)),o=f.length?f:a;return o[Math.floor(Math.random()*o.length)]};
+  if(it.rest){nextRow+=1;return}
+  if(it.bomb){const a=pick([0,1,2,3]),lanes=[a];if(it.bomb>1){const o=[0,1,2,3].filter(l=>l!==a&&!prevLanes.includes(l));if(o.length)lanes.push(o[Math.floor(Math.random()*o.length)])}lanes.forEach(l=>tiles.push({lane:l,row:nextRow,len:1,bomb:1,hit:0,miss:0}));prevLanes=lanes}
+  else if(it.sw){const up=it.n[it.n.length-1]>=it.n[0],a=up?0:3,b=up?3:0;tiles.push({lane:a,lane2:b,row:nextRow,len:it.len,long:1,sw:1,hit:0,miss:0,hold:0});prevLanes=[b]}
+  else if(it.len>1){const l=pick([0,1,2,3]);tiles.push({lane:l,row:nextRow,len:it.len,long:1,hit:0,miss:0,hold:0});prevLanes=[l]}
+  else{const lanes=it.n.length>1?[pick([0,1]),pick([2,3])]:[pick([0,1,2,3])];lanes.forEach(l=>tiles.push({lane:l,row:nextRow,len:1,chord:lanes.length>1,hit:0,miss:0,dbl:LEG&&it.f==='d',flick:it.f==='f',ghost:(LEG||!!song.ghost)&&it.f==='g',taps:0}));prevLanes=lanes}
+  nextRow+=it.len;
+}
+const yOf=t=>hitY-(t.row-pos)*rowH;
+const gradeOf=n=>{if(n<0)return '';if(n<3)return ['C','B','A'][n];const k=n-2;return k>=9?'WC':'L'.repeat(Math.floor(k/3))+'S'.repeat(k%3)};
+const gCls=g=>g==='WC'?' wc':g.includes('L')?' lg':'';
+function pathX(t,y){const xa=t.lane*laneW+laneW/2;if(!t.sw)return xa;const xb=t.lane2*laneW+laneW/2,bot=yOf(t)+rowH/2,top=bot-t.len*rowH,yA=bot-rowH*.9,yB=top+rowH*.9;if(y>=yA)return xa;if(y<=yB)return xb;return xb+(xa-xb)*(y-yB)/(yA-yB)}
+function swPath(t,pad){const xa=t.lane*laneW+laneW/2,xb=t.lane2*laneW+laneW/2,hw=laneW/2-pad,bot=yOf(t)+rowH/2-pad,top=yOf(t)+rowH/2-t.len*rowH+pad,yA=bot-rowH*.9+pad,yB=top+rowH*.9-pad;
+  ctx.beginPath();ctx.moveTo(xa-hw,bot);ctx.lineTo(xa+hw,bot);ctx.lineTo(xa+hw,yA);ctx.lineTo(xb+hw,yB);ctx.lineTo(xb+hw,top);ctx.lineTo(xb-hw,top);ctx.lineTo(xb-hw,yB);ctx.lineTo(xa-hw,yA);ctx.closePath();return {bot,top,xa,xb,yA,yB}}
+function gradeUp(){const g=gradeOf(lvl),el=$('grade');el.textContent=g;el.className='grade'+gCls(g);void el.offsetWidth;el.classList.add('pop');banner={t:1.8,txt:g+' 등급 달성'}}
+function renderLives(){}
+function setJudge(txt,col){judge={txt,col,t:.6}}
+function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=120+Math.random()*320;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-120,l:.5+Math.random()*.35,c:col,r:1.5+Math.random()*2.5})}}
+
+function die(t){if(S.vib)try{navigator.vibrate&&navigator.vibrate(90)}catch(e){}lives=0;combo=0;thud();shake=12;setJudge('Miss','#ff4458');state='dying';deathT=0;rewind=t?{from:pos,to:t.row+.15}:null;tiles.forEach(x=>{if(x.hold){x.hold=0;x.hit=1;x.ht=0}})}
+function tap(lane,id){
+  if(state!=='play'||cd>0)return;
+  press[lane]=1;
+  let best=null,by=-1e9;
+  for(const t of tiles){if(t.lane!==lane||t.hit||t.miss||t.hold||t.armed!=null)continue;const d=yOf(t)-hitY;if(d<-rowH*.92||yOf(t)-rowH*.5>H)continue;if(d>by){by=d;best=t}}
+  if(!best){flash[lane]=1;die(null);return}
+  if(best.bomb){best.miss=1;flash[lane]=1;die(best);return}
+  const bd=Math.abs(by),x=lane*laneW+laneW/2;
+  if(best.dbl&&best.taps<1){best.taps=1;rings.push({x,y:hitY,t:0});burst(x,hitY,C.acc,5);return}
+  if(best.flick){best.armed=id;best.ay=ptrY[id];best.ar=bd;return}
+  if(best.long){best.hold=1;best.holder=id}else{best.hit=1;best.ht=0}
+  award(best,bd,'');
+}
+function award(t,bd,mode){
+  const r=bd/rowH;let pts,lab;
+  if(mode==='flat'){pts=100;lab='Good';cnt.o++}
+  else if(r<.28){pts=300;lab='Perfect';cnt.p++}else if(r<.56){pts=200;lab='Great';cnt.g++}else{pts=100;lab='Good';cnt.o++}
+  if(mode==='flick'){pts+=150;lab='Flick!'}
+  combo++;maxC=Math.max(maxC,combo);score+=Math.round(pts*(1+Math.min(combo,100)/50));
+  if(S.vib)try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+  const x=t.lane*laneW+laneW/2,col=mode==='flick'?C.teal:lab==='Perfect'?C.acc:C.tx;
+  rings.push({x,y:hitY,t:0});burst(x,hitY,col,lab==='Good'?9:16);
+  setJudge(lab,col);
+  if(combo%50===0)banner={t:1.4,txt:combo+' 콤보'};
+}
+function flickDone(t,ok){t.armed=null;t.hit=1;t.ht=0;award(t,t.ar,ok?'flick':'flat')}
+function missTile(t){t.miss=1;t.mt=0;flash[t.lane]=1;die(t)}
+function endHold(t){
+  if(!t.hold)return;t.hold=0;t.hit=1;t.ht=0;
+  let fr=Math.max(0,Math.min(1,(pos-t.row)/(t.len-.5)));if(t.row+t.len-.5-pos<.35)fr=1;
+  score+=Math.round(150*(t.len-1)*fr*(1+Math.min(combo,100)/50));
+  const x=(t.sw?t.lane2:t.lane)*laneW+laneW/2,col=t.sw?C.org:C.blue;
+  if(fr===1){rings.push({x,y:hitY,t:0});burst(x,hitY,col,18);setJudge(t.sw?'Swipe!':'Hold!',col)}
+}
+function release(id){if(tiles)for(const t of tiles){if(t.hold&&t.holder===id)endHold(t);if(t.armed!=null&&t.armed===id&&state==='play')flickDone(t,false)}}
+function gameOver(){
+  state='over';$('hud').hidden=true;
+  const k='nk_'+song.id,prev=store.get(k),nb=score>prev;if(nb)store.set(k,score);
+  if(lvl>store.get('nkl_'+song.id)-1)store.set('nkl_'+song.id,lvl+1);$('oGrade').textContent=gradeOf(lvl);$('oGrade').className='gb'+gCls(gradeOf(lvl));
+  $('oSong').textContent=song.name+' · '+(loop+1)+'바퀴';$('oScore').textContent=score.toLocaleString();
+  $('oBest').textContent=nb&&score>0?'새 최고 기록':'최고 '+Math.max(prev,score).toLocaleString();
+  $('sP').textContent=cnt.p;$('sG').textContent=cnt.g;$('sO').textContent=cnt.o;$('sC').textContent=maxC;
+  $('over').hidden=false;
+  showResultsLb(song.id,score,lvl);
+}
+
+/* ---------- drawing ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function draw(dt){
+  ctx.save();
+  if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake*.5);shake=Math.max(0,shake-60*dt)}
+  ctx.fillStyle=C.f;ctx.fillRect(-20,-20,W+40,H+40);
+  for(let l=0;l<4;l++){
+    if(l%2){ctx.fillStyle=C.alt;ctx.fillRect(l*laneW,0,laneW,H)}
+    if(press[l]>0){const g=ctx.createLinearGradient(0,hitY+rowH,0,hitY-rowH*2.2);g.addColorStop(0,'rgba(255,68,88,'+(.22*press[l])+')');g.addColorStop(1,'rgba(255,68,88,0)');ctx.fillStyle=g;ctx.fillRect(l*laneW,0,laneW,H)}
+    if(flash[l]>0){ctx.fillStyle='rgba(255,68,88,'+(.25*flash[l])+')';ctx.fillRect(l*laneW,0,laneW,H)}
+  }
+  ctx.strokeStyle=C.str;ctx.lineWidth=1;
+  for(let l=1;l<4;l++){ctx.beginPath();ctx.moveTo(l*laneW+.5,0);ctx.lineTo(l*laneW+.5,H);ctx.stroke()}
+  // hit zone + felt line
+  ctx.fillStyle=C.zone;ctx.fillRect(0,hitY-rowH*.5,W,rowH);
+  if(tiles&&state!=='menu'){
+    // combo watermark
+    if(combo>2){ctx.fillStyle=C.tx;ctx.globalAlpha=.08;ctx.font='italic 700 '+Math.round(W*.36)+'px "Bodoni Moda",serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(combo,W/2,H*.38);ctx.globalAlpha=.35;ctx.font='600 13px "Inter Tight"';ctx.fillText('콤보',W/2,H*.38+W*.2);ctx.globalAlpha=1}
+    for(const t of tiles){
+      const y=yOf(t),pad=5,x=t.lane*laneW+pad,w=laneW-pad*2,h=t.len*rowH-pad*2,top=y+rowH/2-pad-h;
+      if(top>H+rowH||top+h<-rowH)continue;
+      if(t.sw){
+        const P=swPath(t,pad);
+        if(t.hit){ctx.globalAlpha=1-Math.min(1,t.ht/.28);ctx.strokeStyle=C.org;ctx.lineWidth=3;ctx.stroke();ctx.globalAlpha=1;continue}
+        const g=ctx.createLinearGradient(0,P.top,0,P.bot);
+        if(t.miss){g.addColorStop(0,'#ff6a7a');g.addColorStop(1,'#d8203a')}else{g.addColorStop(0,'#ffa040');g.addColorStop(1,'#ff6200')}
+        ctx.fillStyle=g;ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.setLineDash([6,8]);ctx.beginPath();ctx.moveTo(P.xa,P.bot-16);ctx.lineTo(P.xa,P.yA);ctx.lineTo(P.xb,P.yB);ctx.lineTo(P.xb,P.top+16);ctx.stroke();ctx.setLineDash([]);
+        const ay=P.top+18;ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.moveTo(P.xb,ay-8);ctx.lineTo(P.xb+9,ay+5);ctx.lineTo(P.xb-9,ay+5);ctx.closePath();ctx.fill();
+        if(t.hold){ctx.save();swPath(t,pad);ctx.clip();ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(0,hitY,W,H);ctx.restore();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(pathX(t,hitY),hitY,10,0,Math.PI*2);ctx.fill()}
+        else{ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.arc(P.xa,P.bot-rowH/2+pad,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ff6200';ctx.beginPath();ctx.arc(P.xa,P.bot-rowH/2+pad,5,0,Math.PI*2);ctx.fill()}
+        continue;
+      }
+      if(t.bomb){
+        rr(x,top,w,h,8);ctx.fillStyle=t.miss?'#ff4458':'#2a0a10';ctx.fill();
+        if(!t.miss){ctx.save();rr(x,top,w,h,8);ctx.clip();ctx.strokeStyle='rgba(255,68,88,.55)';ctx.lineWidth=7;for(let k=-h;k<w+h;k+=18){ctx.beginPath();ctx.moveTo(x+k,top);ctx.lineTo(x+k-h,top+h);ctx.stroke()}ctx.restore()}
+        const cx=x+w/2,cy=top+h/2,q=Math.min(w,h)*.2;ctx.fillStyle='#2a0a10';ctx.beginPath();ctx.arc(cx,cy,q*1.5,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='#ff4458';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(cx-q*.7,cy-q*.7);ctx.lineTo(cx+q*.7,cy+q*.7);ctx.moveTo(cx+q*.7,cy-q*.7);ctx.lineTo(cx-q*.7,cy+q*.7);ctx.stroke();ctx.lineCap='butt';
+        ctx.strokeStyle='#ff4458';ctx.lineWidth=2;rr(x,top,w,h,8);ctx.stroke();
+        continue;
+      }
+      if(t.hit){
+        const k=Math.min(1,t.ht/.28);ctx.globalAlpha=1-k;const s=1+k*.12;
+        rr(x+w/2-w*s/2,top+h/2-h*s/2,w*s,h*s,8);ctx.strokeStyle=t.long?C.blue:t.flick?C.teal:C.acc;ctx.lineWidth=3;ctx.stroke();ctx.globalAlpha=1;continue;
+      }
+      if(t.long){
+        const g=ctx.createLinearGradient(0,top,0,top+h);
+        if(t.miss){g.addColorStop(0,'#ff6a7a');g.addColorStop(1,'#d8203a')}else{g.addColorStop(0,C.b2);g.addColorStop(1,C.b1)}
+        rr(x,top,w,h,10);ctx.fillStyle=g;ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x+w/2-1,top+12,2,h-24);
+        if(t.hold){const fy=Math.max(top,hitY);ctx.save();rr(x,top,w,h,10);ctx.clip();ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(x,fy,w,top+h-fy);ctx.restore();
+          ctx.fillStyle='#fff';ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(x+w/2,hitY,9,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
+        else{ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(x+w/2,top+h-rowH/2+pad,10,0,Math.PI*2);ctx.fill();ctx.fillStyle=C.b1;ctx.beginPath();ctx.arc(x+w/2,top+h-rowH/2+pad,5,0,Math.PI*2);ctx.fill()}
+        ctx.fillStyle='rgba(255,255,255,.3)';rr(x+6,top+4,w-12,3,1.5);ctx.fill();
+        continue;
+      }
+      let ga=1;if(t.ghost&&!t.miss){ga=Math.max(.03,Math.min(1,(hitY-y-rowH*1.3)/(rowH*1.1)))}
+      if(t.taps)ga=Math.min(ga,.55);if(t.armed!=null)ga=.6;
+      ctx.globalAlpha=ga;
+      const g=ctx.createLinearGradient(0,top,0,top+h);
+      if(t.miss){g.addColorStop(0,'#ff6a7a');g.addColorStop(1,'#d8203a')}else if(t.flick){g.addColorStop(0,'#2dd4bf');g.addColorStop(1,'#0f8a7e')}else{g.addColorStop(0,C.t1);g.addColorStop(1,C.t2)}
+      rr(x,top,w,h,8);ctx.fillStyle=g;ctx.fill();
+      ctx.fillStyle=C.edge;rr(x+6,top+4,w-12,3,1.5);ctx.fill();
+      if(t.chord){ctx.fillStyle=C.acc;rr(x+w/2-10,top+h-14,20,4,2);ctx.fill()}
+      if(t.dbl){ctx.strokeStyle=C.acc;ctx.lineWidth=3;rr(x+3,top+3,w-6,h-6,6);ctx.stroke();ctx.fillStyle=t.flick?'#fff':C.f;ctx.font='800 '+Math.round(Math.min(w,h)*.38)+'px "Inter Tight",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t.taps?'1':'2',x+w/2,top+h/2)}
+      if(t.flick){ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';const cx=x+w/2,cy=top+h/2,q=Math.min(w,h)*.16;for(const o of [-q*.7,q*.7]){ctx.beginPath();ctx.moveTo(cx-q,cy+o+q*.5);ctx.lineTo(cx,cy+o-q*.5);ctx.lineTo(cx+q,cy+o+q*.5);ctx.stroke()}ctx.lineCap='butt';ctx.lineJoin='miter'}
+      ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(x+4,top+h-2,w-8,2);
+      ctx.globalAlpha=1;
+    }
+  }
+  ctx.fillStyle=C.acc;ctx.fillRect(0,hitY-1.5,W,3);
+  ctx.globalAlpha=.25;ctx.fillRect(0,hitY+1.5,W,6);ctx.globalAlpha=1;
+  // rings
+  for(const r of rings){const k=r.t/.45;ctx.strokeStyle=C.acc;ctx.globalAlpha=1-k;ctx.lineWidth=3*(1-k)+1;ctx.beginPath();ctx.ellipse(r.x,r.y,laneW*.25+k*laneW*.6,(laneW*.25+k*laneW*.6)*.45,0,0,Math.PI*2);ctx.stroke()}
+  ctx.globalAlpha=1;
+  for(const p of parts){ctx.globalAlpha=Math.max(0,p.l*1.6);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}
+  ctx.globalAlpha=1;
+  if(judge&&judge.t>0){const k=judge.t/.6;ctx.globalAlpha=Math.min(1,k*2);ctx.fillStyle=judge.col;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='italic 700 '+Math.round(30+6*k)+'px "Bodoni Moda",serif';ctx.fillText(judge.txt,W/2,hitY-rowH*1.15-(1-k)*10);ctx.globalAlpha=1}
+  if(banner&&banner.t>0){ctx.globalAlpha=Math.min(1,banner.t*2);ctx.fillStyle=C.acc;ctx.textAlign='center';ctx.font='700 15px "Inter Tight"';ctx.fillText(banner.txt,W/2,H*.2);ctx.globalAlpha=1}
+  if(state==='play'&&cd>0){const c=Math.ceil(cd/.3),k=(cd%.3)/.3;ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.globalAlpha=.25+.75*k;ctx.fillStyle=c===1?C.acc:C.tx;ctx.font='800 '+Math.round(W*.28*(1.25-.25*k))+'px "Inter Tight",sans-serif';ctx.fillText(c,W/2,H*.42);ctx.restore()}
+  ctx.restore();
+}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(now){
+  let dt=Math.min(.05,(now-last)/1000);last=now;
+  if(state==='play'||state==='dying'){
+    const sp=state==='dying'?Math.max(0,1-deathT*2):1;
+    if(state==='dying'){deathT+=dt;if(deathT>1.1)gameOver()}
+    let adt=dt;if(ac){const n=ac.currentTime;adt=Math.min(.05,Math.max(0,n-lastA));lastA=n}
+    if(state==='play'&&cd>0){cd-=dt;adt=0;const c=Math.ceil(cd/.3);if(c!==cdLast&&c>0){cdLast=c;pluck(c===1?1318.5:880,.7,0,0)}}
+    if(state==='dying'&&rewind){const k=Math.min(1,deathT/.35);pos=rewind.from+(rewind.to-rewind.from)*(1-Math.pow(1-k,3))}else pos+=rps*adt*sp;
+    while(nextRow<pos+Math.ceil(H/rowH)+3)gen();
+    if(state==='play'&&ac){const off=S.off/1000;while(sched<nextRow&&sched<=pos+rps*(.12+Math.max(0,off))){const at=ac.currentTime+(sched-pos)/rps-off;const dm=drmAt[sched];if(dm&&dm!=='-')for(const k of dm)drum(k,at);const ac2=accAt[sched];if(ac2)ac2.n.forEach((f,i)=>pluck(f,ac2.v,at+ac2.os[i]/rps,(ac2.ls[i]-1)/rps));const it=song.full?null:rowNotes[sched];if(it){if(it.sw){const d=(it.len-.5)/rps/it.n.length;it.n.forEach((f,i)=>pluck(f,.85,at+i*d,.4))}else it.n.forEach(f=>pluck(f,.9,at,(it.len-1)/rps))}sched++}}
+    for(const t of tiles){
+      if(t.hit)t.ht+=dt;
+      if(t.miss)t.mt+=dt;
+      if(t.hold){if(pos>=t.row+t.len-.5)endHold(t);else{const cx=pathX(t,hitY),px=ptr[t.holder];if(t.sw&&px!=null&&Math.abs(px-cx)>laneW*.85)endHold(t);else if(Math.random()<.5)burst(cx,hitY,t.sw?C.org:C.blue,1)}}
+      if(state==='play'&&!t.hit&&!t.miss&&!t.hold&&!t.bomb&&t.armed==null&&yOf(t)-rowH*.5>H)missTile(t);
+    }
+    if(state==='play'){while(done<loopEnds.length&&pos>=loopEnds[done]-.5)done++;const nl=done>0?done+1:(pos>=loopRows*.5?1:0);if(nl>lvl){lvl=nl;gradeUp()}}
+    if(state==='play')tiles=tiles.filter(t=>t.armed!=null||yOf(t)-(t.len-.5)*rowH<H+rowH&&!(t.hit&&t.ht>.4));
+    $('prog').style.width=(seqIdx/seq.length*100)+'%';
+    $('score').textContent=score.toLocaleString();
+  }
+  for(let l=0;l<4;l++){press[l]=Math.max(0,press[l]-dt*4);flash[l]=Math.max(0,flash[l]-dt*4)}
+  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=900*dt;p.l-=dt}
+  parts=parts.filter(p=>p.l>0);
+  for(const r of rings)r.t+=dt;rings=rings.filter(r=>r.t<.45);
+  if(judge)judge.t-=dt;if(banner)banner.t-=dt;
+  if(state!=='pause')draw(dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- input ---------- */
+cv.addEventListener('pointerdown',e=>{e.preventDefault();const r=cv.getBoundingClientRect();ptr[e.pointerId]=e.clientX-r.left;ptrY[e.pointerId]=e.clientY;tap(Math.max(0,Math.min(3,Math.floor((e.clientX-r.left)/(r.width/4)))),e.pointerId)});
+addEventListener('pointermove',e=>{if(!(e.pointerId in ptr))return;ptr[e.pointerId]=e.clientX-cv.getBoundingClientRect().left;if(tiles&&state==='play')for(const t of tiles)if(t.armed===e.pointerId&&t.ay-e.clientY>28)flickDone(t,true)});
+addEventListener('pointerup',e=>{release(e.pointerId);delete ptr[e.pointerId]});addEventListener('pointercancel',e=>{release(e.pointerId);delete ptr[e.pointerId]});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k in KEYS)release('k'+KEYS[k])});
+const KEYS={d:0,f:1,j:2,k:3,arrowleft:0,arrowdown:1,arrowup:2,arrowright:3};
+addEventListener('keydown',e=>{
+  if(e.repeat)return;const k=e.key.toLowerCase();
+  if(k in KEYS){tap(KEYS[k],'k'+KEYS[k]);e.preventDefault()}
+  else if((k==='escape'||k===' ')&&(state==='play'||state==='pause')){state==='play'?pause():resume();e.preventDefault()}
+});
+function pause(){if(state!=='play')return;tiles.forEach(endHold);tiles.forEach(t=>{if(t.armed!=null)flickDone(t,false)});state='pause';$('paused').hidden=false}
+function resume(){audio();$('paused').hidden=true;state='play';cd=.9;cdLast=4;last=performance.now();if(ac)lastA=ac.currentTime}
+function toMenu(){state='menu';tiles=null;$('hud').hidden=true;$('paused').hidden=$('over').hidden=true;$('prog').style.width='0';renderMenu();$('menu').hidden=false}
+$('pause').onclick=pause;$('resume').onclick=resume;$('quit').onclick=toMenu;$('back').onclick=toMenu;$('again').onclick=()=>start(song);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+
+/* ---------- settings ---------- */
+function toneNote(){const el=$('toneNote');if(!el)return;
+  el.textContent=S.tone!=='piano'?'신스 전자음이에요.':pState==='ready'?'실제 그랜드 피아노를 녹음한 소리예요.':pState==='loading'?'피아노 소리 불러오는 중… (처음 한 번만)':pState==='fail'?'피아노 소리를 못 불러와서 전자음으로 연주해요. 인터넷 연결을 확인하세요.':'게임을 시작하면 피아노 소리를 불러와요.'}
+function segSet(id,v){for(const b of $(id).children)b.classList.toggle('on',b.dataset.v===String(v))}
+function renderSet(){
+  segSet('toneSeg',S.tone);segSet('vibSeg',S.vib);
+  $('sVol').value=S.vol;$('sVolV').textContent=S.vol;
+  $('sFx').value=S.fx;$('sFxV').textContent=S.fx;
+  $('sOff').value=S.off;$('sOffV').textContent=(S.off>0?'+':'')+S.off+'ms';
+  $('sSpd').value=S.spd;$('sSpdV').textContent='×'+(+S.spd).toFixed(2);
+  toneNote();
+}
+let setFrom='menu';
+function openSet(from){setFrom=from;renderSet();$('settings').hidden=false}
+function closeSet(){mtrStop();$('settings').hidden=true;saveS()}
+$('gearBtn').onclick=()=>openSet('menu');$('pSet').onclick=()=>openSet('pause');$('sClose').onclick=closeSet;
+$('toneSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tone=b.dataset.v;audio();if(S.tone==='piano')loadPiano();saveS();renderSet()});
+$('vibSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.vib=+b.dataset.v;saveS();renderSet();if(S.vib)try{navigator.vibrate&&navigator.vibrate(20)}catch(_){}});
+$('sVol').addEventListener('input',e=>{S.vol=+e.target.value;if(master)master.gain.value=S.vol/100;renderSet()});
+$('sFx').addEventListener('input',e=>{S.fx=+e.target.value;if(fxG)fxG.gain.value=S.fx/100;renderSet()});
+$('sFx').addEventListener('change',()=>{audio();thud();saveS()});
+$('sOff').addEventListener('input',e=>{S.off=+e.target.value;renderSet()});
+$('sSpd').addEventListener('input',e=>{S.spd=+e.target.value;layout();renderSet()});
+['sVol','sOff','sSpd'].forEach(id=>$(id).addEventListener('change',saveS));
+/* metronome test */
+let mtr=null;
+function mtrStop(){if(mtr){mtr.on=false;mtr=null}$('mtrBtn').textContent='박자 테스트';$('mtrDot').classList.remove('on')}
+$('mtrBtn').onclick=()=>{
+  if(mtr){mtrStop();return}
+  audio();if(!ac)return;$('mtrBtn').textContent='멈추기';
+  const iv=.6;mtr={on:true,next:ac.currentTime+.5,beats:[]};
+  const loop=()=>{if(!mtr||!mtr.on)return;const now=ac.currentTime,off=S.off/1000;
+    while(mtr.next-off<now+.15){const T=mtr.next;pluck(1046.5,.9,T-off,0);mtr.beats.push(T);mtr.next+=iv}
+    const lit=mtr.beats.some(T=>now>=T&&now<T+.12);$('mtrDot').classList.toggle('on',lit);
+    mtr.beats=mtr.beats.filter(T=>T>now-.5);requestAnimationFrame(loop)};
+  loop();
+};
+
+/* ---------- leaderboard ---------- */
+let fdb=null;
+try{if(FIREBASE_CONFIG.projectId&&window.firebase){firebase.initializeApp(FIREBASE_CONFIG);fdb=firebase.firestore()}}catch(e){fdb=null}
+const sget=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},sset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let dev=sget('nk_dev');if(!dev){dev=Math.random().toString(36).slice(2)+Date.now().toString(36);sset('nk_dev',dev)}
+const nickEl=$('nick');nickEl.value=sget('nk_nick');
+nickEl.addEventListener('input',()=>sset('nk_nick',nickEl.value.trim().slice(0,12)));
+const col=id=>fdb.collection('songs').doc(id).collection('scores');
+async function submit(id,sc,lv){
+  const name=Array.from(nickEl.value.trim()).slice(0,12).join('');
+  if(!fdb)return '';
+  if(!name)return '닉네임을 넣으면 순위표에 올라가요';
+  if(sc<=0)return '0점은 기록되지 않아요';
+  let step='읽기';
+  try{const ref=col(id).doc(dev),cur=await ref.get();
+    const best=cur.exists?(+cur.data().score||0):0;
+    if(best>=sc)return '내 최고 '+best.toLocaleString()+'점보다 낮아서 순위는 그대로예요';
+    step='저장';
+    await ref.set({name,score:Math.round(sc),lvl:Math.round(lv),ts:Date.now()});
+    return '새 기록이 순위표에 올라갔어요';
+  }catch(e){return '기록 '+step+' 실패: '+((e&&(e.code||e.message))||'알 수 없는 오류')}
+}
+async function top(id){
+  try{const q=await col(id).orderBy('score','desc').limit(50).get();return q.docs.map(d=>({id:d.id,...d.data()}))}catch(e){return null}
+}
+function fillLb(el,rows){
+  el.textContent='';
+  if(!rows||!rows.length){const li=document.createElement('li');li.className='empty';li.textContent=rows?'아직 기록이 없어요. 첫 번째 주인공이 되세요.':'순위를 불러오지 못했어요.';el.append(li);return}
+  rows.forEach((r,i)=>{const li=document.createElement('li');if(r.id===dev)li.className='me';
+    const rk=document.createElement('span');rk.className='rk';rk.textContent=i+1;
+    const nm=document.createElement('span');nm.className='nm';nm.textContent=String(r.name||'익명');
+    const g=gradeOf(+r.lvl||0),gb=document.createElement('span');gb.className='mg'+gCls(g);gb.textContent=g;
+    const sc=document.createElement('span');sc.className='sc';sc.textContent=(+r.score||0).toLocaleString();
+    li.append(rk,nm,gb,sc);el.append(li)});
+}
+async function showResultsLb(id,sc,lv){
+  if(!fdb){$('oLbWrap').hidden=true;return}
+  $('oLbWrap').hidden=false;
+  $('oLbH').textContent='기록 저장 중…';
+  const el=$('oLb');el.textContent='';const w=document.createElement('li');w.className='empty';w.textContent='불러오는 중…';el.append(w);
+  const msg=await submit(id,sc,lv);$('oLbH').textContent=msg||'이 곡 순위';fillLb(el,await top(id));
+}
+let boardSong=0;
+async function openBoard(){
+  $('board').hidden=false;
+  $('chips').innerHTML=SONGS.map((s,i)=>'<button class="chip'+(i===boardSong?' on':'')+'" data-i="'+i+'">'+s.name+'</button>').join('');
+  const el=$('bLb');el.textContent='';const w=document.createElement('li');w.className='empty';w.textContent='불러오는 중…';el.append(w);
+  const rows=await top(SONGS[boardSong].id);fillLb(el,rows);el.scrollTop=0;
+  $('bMore').textContent=rows&&rows.length>5?rows.length+'명 중 상위 5명 · 아래로 스크롤하면 더 볼 수 있어요':'';
+}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){boardSong=+b.dataset.i;openBoard()}});
+$('lbBtn').onclick=openBoard;$('bClose').onclick=()=>{$('board').hidden=true};
+if(fdb)$('nickRow').hidden=false;
+
+function renderMenu(){
+  $('songs').innerHTML=SONGS.map((s,i)=>{const b=store.get('nk_'+s.id);return '<button class="song" data-i="'+i+'"><span class="k"></span><span class="t"><span class="n">'+s.name+'</span><br><span class="m">'+(s.by?s.by+' · ':'')+'초당 '+s.rps+'타</span></span><span class="best">'+(store.get('nkl_'+s.id)?'<span class="mg'+gCls(gradeOf(store.get('nkl_'+s.id)-1))+'">'+gradeOf(store.get('nkl_'+s.id)-1)+'</span>':'')+(b?b.toLocaleString():'—')+'</span></button>'}).join('');
+}
+$('songs').addEventListener('click',e=>{const b=e.target.closest('.song');if(b)start(SONGS[+b.dataset.i])});
+renderMenu();
+}
+</script>
+</body>
+</html>
