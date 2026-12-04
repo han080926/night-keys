@@ -101,7 +101,7 @@ h2{font:italic 500 36px/1.05 "Bodoni Moda",serif;margin:0 0 6px}
   <canvas id="cv"></canvas>
   <div class="prog"><b id="prog"></b></div>
   <div class="hud" id="hud" hidden>
-    <div><div class="score"><span id="score">0</span><span class="grade" id="grade"></span></div><div class="sub" id="songname"></div></div>
+    <div><div class="score"><span id="score">0</span><span class="grade" id="grade"></span></div><div class="sub" id="songname"></div><div class="sub" id="vs" hidden style="color:var(--ink);font-weight:700"></div></div>
     <div class="right"><button class="pbtn" id="pause" aria-label="일시정지">II</button></div>
   </div>
 
@@ -110,9 +110,16 @@ h2{font:italic 500 36px/1.05 "Bodoni Moda",serif;margin:0 0 6px}
     <h1>Night<br><em>Keys</em></h1>
     <p class="lead">음악이 흘러나오면 박자에 맞춰, 건반이 빨간 선에 닿는 순간 탭하세요. 한 바퀴 돌 때마다 더 빨라집니다.</p>
     <div class="nick" id="nickRow" hidden><input id="nick" maxlength="12" placeholder="닉네임 (순위표에 표시)" aria-label="닉네임"><button class="btn" id="lbBtn">순위표</button></div>
+    <div class="row" id="mmRow" hidden style="margin:0 0 14px"><button class="btn pri" id="mmBtn">실시간 대결 · 랜덤 매칭</button></div>
     <div class="songs" id="songs"></div>
     <div class="legend"><span><i></i>일반</span><span><i class="lb2"></i>홀드: 꾹</span><span><i class="ls"></i>스와이프: 따라 밀기</span><span><i class="lf"></i>플릭: 탭하고 위로 튕기기</span><span><i class="lg"></i>고스트: 선 앞에서 사라짐 (Phantom)</span></div>
     <p class="hint">C에서 시작해 절반 B, 한 바퀴 A, 두 바퀴 S, 그 뒤로 S 추가 · S 3개는 L(은색), L 3개는 WC(금색) · 빈 칸을 치거나 건반이 화면 밖으로 사라지면 끝 · 키보드는 D F J K</p>
+  </div>
+
+  <div class="ov" id="mm" hidden style="justify-content:center;text-align:center">
+    <h1 id="mmT" style="font-size:30px">상대 찾는 중</h1>
+    <p class="lead" id="mmS">같은 시간에 대결 버튼을 누른 사람과 연결돼요.</p>
+    <div class="row"><button class="btn" id="mmCancel">취소</button></div>
   </div>
 
   <div class="ov" id="paused" hidden>
@@ -148,6 +155,7 @@ h2{font:italic 500 36px/1.05 "Bodoni Moda",serif;margin:0 0 6px}
     <div class="sub" id="oSong"></div>
     <div class="r2"><div class="big" id="oScore">0</div><div class="gb" id="oGrade"></div></div>
     <div class="nb" id="oBest"></div>
+    <div class="nb" id="oVs" hidden style="font-size:18px;font-weight:800;color:var(--ink)"></div>
     <div class="stats">
       <div><b id="sP">0</b><span>Perfect</span></div>
       <div><b id="sG">0</b><span>Great</span></div>
@@ -307,6 +315,7 @@ ro.observe(stage);
 let lvl=0,loopRows=1,accArr=null,accAt=[],lrow=0,ptrY={},done=0,loopEnds=[],ptr={},rewind=null,rowNotes=[],sched=0,lastA=0,parts=[],rings=[],press=[0,0,0,0],flash=[0,0,0,0],judge=null,banner=null;
 let state='menu',song,seq,tiles,pos,nextRow,seqIdx,loop,rps,score,combo,maxC,lives,cnt,prevLanes,shake=0,deathT;
 function start(s){
+  if(M&&!M.starting)mmLeave();rnd=Math.random;
   audio();song=s;LEG=!!s.legacy;seq=parse(s.seq);accArr=s.acc?parseAcc(s.acc):null;accAt=[];drmArr=s.drm?s.drm.trim().split(/\s+/):null;drmAt=[];lrow=0;tiles=[];parts=[];rings=[];pos=-1.6;nextRow=0;cd=.9;cdLast=4;seqIdx=0;loop=0;rps=s.rps;
   score=0;combo=0;maxC=0;lives=1;rowNotes=[];sched=0;lastA=ac?ac.currentTime:0;rewind=null;done=0;lvl=0;loopEnds=[];loopRows=seq.reduce((a,x)=>a+x.len,0);$('grade').textContent='C';$('grade').className='grade';cnt={p:0,g:0,o:0};prevLanes=[];press=[0,0,0,0];judge=null;shake=0;flash=[0,0,0,0];banner={t:0,txt:''};
   $('songname').textContent=s.name;$('menu').hidden=$('over').hidden=$('paused').hidden=true;$('hud').hidden=false;
@@ -317,9 +326,9 @@ function gen(){
   const it=seq[seqIdx++];rowNotes[nextRow]=it;
   if(accArr)for(let k=0;k<it.len;k++)accAt[nextRow+k]=accArr[(lrow+k)%accArr.length];
   if(drmArr)for(let k=0;k<it.len;k++)drmAt[nextRow+k]=drmArr[(lrow+k)%drmArr.length];lrow+=it.len;
-  const pick=a=>{const f=a.filter(l=>!prevLanes.includes(l)),o=f.length?f:a;return o[Math.floor(Math.random()*o.length)]};
+  const pick=a=>{const f=a.filter(l=>!prevLanes.includes(l)),o=f.length?f:a;return o[Math.floor(rnd()*o.length)]};
   if(it.rest){nextRow+=1;return}
-  if(it.bomb){const a=pick([0,1,2,3]),lanes=[a];if(it.bomb>1){const o=[0,1,2,3].filter(l=>l!==a&&!prevLanes.includes(l));if(o.length)lanes.push(o[Math.floor(Math.random()*o.length)])}lanes.forEach(l=>tiles.push({lane:l,row:nextRow,len:1,bomb:1,hit:0,miss:0}));prevLanes=lanes}
+  if(it.bomb){const a=pick([0,1,2,3]),lanes=[a];if(it.bomb>1){const o=[0,1,2,3].filter(l=>l!==a&&!prevLanes.includes(l));if(o.length)lanes.push(o[Math.floor(rnd()*o.length)])}lanes.forEach(l=>tiles.push({lane:l,row:nextRow,len:1,bomb:1,hit:0,miss:0}));prevLanes=lanes}
   else if(it.sw){const up=it.n[it.n.length-1]>=it.n[0],a=up?0:3,b=up?3:0;tiles.push({lane:a,lane2:b,row:nextRow,len:it.len,long:1,sw:1,hit:0,miss:0,hold:0});prevLanes=[b]}
   else if(it.len>1){const l=pick([0,1,2,3]);tiles.push({lane:l,row:nextRow,len:it.len,long:1,hit:0,miss:0,hold:0});prevLanes=[l]}
   else{const lanes=it.n.length>1?[pick([0,1]),pick([2,3])]:[pick([0,1,2,3])];lanes.forEach(l=>tiles.push({lane:l,row:nextRow,len:1,chord:lanes.length>1,hit:0,miss:0,dbl:LEG&&it.f==='d',flick:it.f==='f',ghost:(LEG||!!song.ghost)&&it.f==='g',taps:0}));prevLanes=lanes}
@@ -381,6 +390,7 @@ function gameOver(){
   $('sP').textContent=cnt.p;$('sG').textContent=cnt.g;$('sO').textContent=cnt.o;$('sC').textContent=maxC;
   $('over').hidden=false;
   showResultsLb(song.id,score,lvl);
+  mmOver();
 }
 
 /* ---------- drawing ---------- */
@@ -510,9 +520,9 @@ addEventListener('keydown',e=>{
   if(k in KEYS){tap(KEYS[k],'k'+KEYS[k]);e.preventDefault()}
   else if((k==='escape'||k===' ')&&(state==='play'||state==='pause')){state==='play'?pause():resume();e.preventDefault()}
 });
-function pause(){if(state!=='play')return;tiles.forEach(endHold);tiles.forEach(t=>{if(t.armed!=null)flickDone(t,false)});state='pause';$('paused').hidden=false}
+function pause(){if(state!=='play'||(M&&M.playing))return;tiles.forEach(endHold);tiles.forEach(t=>{if(t.armed!=null)flickDone(t,false)});state='pause';$('paused').hidden=false}
 function resume(){audio();$('paused').hidden=true;state='play';cd=.9;cdLast=4;last=performance.now();if(ac)lastA=ac.currentTime}
-function toMenu(){state='menu';tiles=null;$('hud').hidden=true;$('paused').hidden=$('over').hidden=true;$('prog').style.width='0';renderMenu();$('menu').hidden=false}
+function toMenu(){if(M)mmLeave();state='menu';tiles=null;$('hud').hidden=true;$('paused').hidden=$('over').hidden=true;$('prog').style.width='0';renderMenu();$('menu').hidden=false}
 $('pause').onclick=pause;$('resume').onclick=resume;$('quit').onclick=toMenu;$('back').onclick=toMenu;$('again').onclick=()=>start(song);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
@@ -612,6 +622,76 @@ function renderMenu(){
   $('songs').innerHTML=SONGS.map((s,i)=>{const b=store.get('nk_'+s.id);return '<button class="song" data-i="'+i+'"><span class="k"></span><span class="t"><span class="n">'+s.name+'</span><br><span class="m">'+(s.by?s.by+' · ':'')+'초당 '+s.rps+'타</span></span><span class="best">'+(store.get('nkl_'+s.id)?'<span class="mg'+gCls(gradeOf(store.get('nkl_'+s.id)-1))+'">'+gradeOf(store.get('nkl_'+s.id)-1)+'</span>':'')+(b?b.toLocaleString():'—')+'</span></button>'}).join('');
 }
 $('songs').addEventListener('click',e=>{const b=e.target.closest('.song');if(b)start(SONGS[+b.dataset.i])});
+
+/* ---------- realtime match ---------- */
+let rnd=Math.random,M=null,srvOff=0,myQ=null,qUnsub=null,qHeart=null;
+function seeded(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const now=()=>Date.now()+srvOff;
+async function syncClock(){try{const r=fdb.collection('mm_clock').doc(dev),t0=Date.now();await r.set({t:firebase.firestore.FieldValue.serverTimestamp()});const d=await r.get(),t1=Date.now();srvOff=d.data().t.toMillis()-(t0+t1)/2}catch(e){srvOff=0}}
+const myName=()=>Array.from(nickEl.value.trim()).slice(0,12).join('');
+function mmMsg(t,s){$('mmT').textContent=t;$('mmS').textContent=s}
+async function tryJoin(waiting){
+  let q;try{q=await fdb.collection('mm_queue').orderBy('t','desc').limit(15).get()}catch(e){return false}
+  for(const d of q.docs){const x=d.data();
+    if(d.id===dev||x.status!=='wait'||now()-x.t>25000)continue;
+    if(waiting&&!(d.id<dev))continue;
+    try{const mid=await fdb.runTransaction(async tr=>{
+        const sd=await tr.get(d.ref),y=sd.data();if(!sd.exists||y.status!=='wait')throw 'taken';
+        if(waiting){const me=await tr.get(myQ);if(!me.exists||me.data().status!=='wait')throw 'mine'}
+        const mref=fdb.collection('mm_match').doc(),pool=SONGS.filter(s=>s.rps<=9);const sg=pool[Math.floor(Math.random()*pool.length)];
+        tr.set(mref,{song:sg.id,seed:Math.floor(Math.random()*2147483647),startAt:Math.round(now()+6000),a:d.id,b:dev,an:y.name,bn:myName(),as:0,bs:0,aa:true,ba:true,al:0,bl:0,t:Math.round(now())});
+        tr.update(d.ref,{status:'done',match:mref.id});
+        if(waiting)tr.update(myQ,{status:'gone',match:mref.id});
+        return mref.id});
+      stopWait(false);joinMatch(mid,'b');return true}catch(e){if(e==='mine')return true}
+  }
+  return false;
+}
+async function findMatch(){
+  if(!fdb)return;
+  $('menu').hidden=true;$('mm').hidden=false;$('mmCancel').textContent='취소';
+  if(!myName()){mmMsg('닉네임이 필요해요','곡 선택 화면에서 닉네임을 먼저 입력해 주세요. 상대에게 이 이름이 보여요.');$('mmCancel').textContent='확인';return}
+  mmMsg('상대 찾는 중','서버 시간 맞추는 중…');
+  await syncClock();if($('mm').hidden)return;
+  mmMsg('상대 찾는 중','같은 시간에 대결 버튼을 누른 사람과 연결돼요.');
+  if(await tryJoin(false))return;
+  if($('mm').hidden)return;
+  myQ=fdb.collection('mm_queue').doc(dev);
+  try{await myQ.set({status:'wait',name:myName(),t:Math.round(now()),match:''})}catch(e){mmMsg('연결 실패',(e&&(e.code||e.message))+' · Firebase 규칙을 확인해 주세요');$('mmCancel').textContent='확인';return}
+  let n=0;qHeart=setInterval(()=>{n++;myQ&&myQ.update({t:Math.round(now())}).catch(()=>{});tryJoin(true);$('mmS').textContent='같은 시간에 대결 버튼을 누른 사람과 연결돼요. ('+n*4+'초)'},4000);
+  qUnsub=myQ.onSnapshot(sn=>{const x=sn.data();if(x&&x.status==='done'&&x.match&&!M){stopWait(false);joinMatch(x.match,'a')}});
+}
+function stopWait(del){clearInterval(qHeart);qHeart=null;if(qUnsub)qUnsub();qUnsub=null;if(del&&myQ)myQ.delete().catch(()=>{});myQ=null}
+function mmCancel(){stopWait(true);if(M)mmLeave();$('mm').hidden=true;$('menu').hidden=false}
+async function joinMatch(mid,role){
+  const ref=fdb.collection('mm_match').doc(mid);let d;
+  try{d=(await ref.get()).data()}catch(e){mmMsg('연결 실패','다시 시도해 주세요');return}
+  const sg=SONGS.find(x=>x.id===d.song)||SONGS[0],o=role==='a'?'b':'a';
+  M={id:mid,role,o,ref,d,song:sg,oppName:role==='a'?d.bn:d.an,oppScore:0,oppAlive:true,oppT:Date.now(),playing:false,myDone:false,push:null,timer:null};
+  mmMsg(M.oppName+' 님과 매칭!',sg.name+' · 곧 시작해요');$('mmCancel').textContent='나가기';
+  M.unsub=ref.onSnapshot(x=>{const y=x.data();if(!y||!M)return;const sc=y[o+'s']||0,al=y[o+'a']!==false;if(sc!==M.oppScore||al!==M.oppAlive)M.oppT=Date.now();M.oppScore=sc;M.oppAlive=al;renderVs();renderResult()});
+  const tick=()=>{if(!M||M.id!==mid)return;const left=d.startAt-now();
+    if(left>0){$('mmS').textContent=sg.name+' · '+Math.ceil(left/1000)+'초 뒤 시작';M.timer=setTimeout(tick,150);return}
+    $('mm').hidden=true;M.starting=true;start(sg);M.starting=false;rnd=seeded(d.seed);M.playing=true;
+    $('vs').hidden=false;$('pause').hidden=true;$('oVs').hidden=true;renderVs();
+    let lastS=-1;M.push=setInterval(()=>{if(!M||M.myDone)return;if(score!==lastS){lastS=score;ref.update({[role+'s']:score,[role+'l']:lvl}).catch(()=>{})}renderResult()},700)};
+  tick();
+}
+function renderVs(){if(!M)return;$('vs').textContent='vs '+M.oppName+'  '+M.oppScore.toLocaleString()+(M.oppAlive?'':' · 탈락')}
+function mmOver(){if(!M||!M.playing||M.myDone)return;M.myDone=true;M.myScore=score;
+  M.ref.update({[M.role+'s']:score,[M.role+'l']:lvl,[M.role+'a']:false}).catch(()=>{});
+  $('oVs').hidden=false;renderResult()}
+function renderResult(){if(!M||!M.myDone)return;const el=$('oVs'),me=M.myScore,op=M.oppScore;
+  if(M.oppAlive&&Date.now()-M.oppT<30000){el.textContent=M.oppName+' 님이 아직 플레이 중 · '+op.toLocaleString()+'점';return}
+  const gone=M.oppAlive;
+  el.textContent=(gone?'상대 응답 없음 · ':'')+(me>op?'승리!':me<op?'패배':'무승부')+'  '+me.toLocaleString()+' : '+op.toLocaleString()+' ('+M.oppName+')'}
+function mmLeave(){if(!M)return;clearTimeout(M.timer);clearInterval(M.push);if(M.unsub)M.unsub();
+  if(M.playing&&!M.myDone)M.ref.update({[M.role+'a']:false}).catch(()=>{});
+  M=null;$('vs').hidden=true;$('pause').hidden=false;$('oVs').hidden=true}
+$('mmBtn').onclick=findMatch;$('mmCancel').onclick=mmCancel;
+window.addEventListener('pagehide',()=>{if(myQ)myQ.delete().catch(()=>{});if(M&&M.playing&&!M.myDone)M.ref.update({[M.role+'a']:false}).catch(()=>{})});
+if(fdb)$('mmRow').hidden=false;
+
 renderMenu();
 }
 </script>
