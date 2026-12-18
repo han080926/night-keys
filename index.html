@@ -1094,6 +1094,7 @@ const chCol=()=>fdb.collection('tw_ch');
 async function chBoard(){const el=$('chLb');el.textContent='';
   if(!fdb){const li=document.createElement('li');li.className='empty';li.textContent='순위표는 본 서버에서 볼 수 있어요';el.append(li);return}
   const w=document.createElement('li');w.className='empty';w.textContent='불러오는 중…';el.append(w);
+  await chPush(chBest());
   let rows=null;try{const q=await chCol().orderBy('spd','desc').limit(50).get();rows=q.docs.map(d=>({id:d.id,...d.data()}))}catch(e){}
   await loadPly();el.textContent='';
   if(!rows||!rows.length){const li=document.createElement('li');li.className='empty';li.textContent=rows?'아직 성공한 사람이 없어요. 첫 기록을 세워 보세요.':'순위를 불러오지 못했어요.';el.append(li);return}
@@ -1111,7 +1112,8 @@ function chShow(ok,sub){const el=$('mres');el.className='mres'+(ok?'':' lose');$
 async function chClear(){if(!CH||CH.ok)return;CH.ok=true;const spd=Math.round(CH.spd*10);state='over';$('hud').hidden=true;
   const prev=chBest(),nb=spd>prev;if(nb)try{localStorage.setItem('nk_chbest',spd)}catch(e){}
   checkTitles(true);chShow(true,'속도 '+(spd/10).toFixed(1)+' 성공!'+(nb?'\n새 최고 기록':'\n내 최고 '+(prev/10).toFixed(1)));
-  if(fdb&&nb){const name=myNameRaw().slice(0,12);if(name)try{const ref=chCol().doc(dev),cur=await ref.get();if(!cur.exists||(+cur.data().spd||0)<spd)await ref.set({name,spd,ts:Date.now()})}catch(e){}}}
+  await chPush(Math.max(spd,prev))}
+async function chPush(spd){if(!fdb||!spd||spd<20)return;const name=Array.from(myNameRaw()||'익명').slice(0,12).join('');try{const ref=chCol().doc(dev),cur=await ref.get();if(!cur.exists||(+cur.data().spd||0)<spd)await ref.set({name,spd,ts:Date.now()})}catch(e){console.warn('chPush',e)}}
 function chFail(){const spd=CH?CH.spd:0;state='over';$('hud').hidden=true;chShow(false,'속도 '+spd.toFixed(1)+' · '+Math.round(Math.min(1,pos/Math.max(1,loopRows))*100)+'%까지 쳤어요')}
 chUI();
 checkTitles(false);
